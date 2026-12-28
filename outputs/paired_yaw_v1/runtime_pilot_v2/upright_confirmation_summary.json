@@ -1,0 +1,18 @@
+{
+  "n": 12,
+  "wins": 0,
+  "losses": 0,
+  "p": 1,
+  "baseline": {
+    "success": 12,
+    "fallen_at_first_attempt": 0,
+    "fallen_final_ok": 0,
+    "mean_steps": 3995.5833333333335
+  },
+  "recovery": {
+    "success": 12,
+    "fallen_at_first_attempt": 0,
+    "fallen_final_ok": 0,
+    "mean_steps": 3995.5833333333335
+  }
+}

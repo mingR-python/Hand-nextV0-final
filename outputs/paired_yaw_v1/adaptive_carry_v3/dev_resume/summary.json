@@ -1,0 +1,67 @@
+{
+  "n": 12,
+  "status": "development only",
+  "policies": {
+    "ppo": {
+      "success": 11,
+      "mean_steps": 3651.1666666666665,
+      "mean_attempts": 9.166666666666666,
+      "action_counts": {
+        "3": 108
+      }
+    },
+    "0": {
+      "success": 11,
+      "mean_steps": 4300.583333333333,
+      "mean_attempts": 10.083333333333334,
+      "action_counts": {
+        "0": 117
+      }
+    },
+    "1": {
+      "success": 11,
+      "mean_steps": 3946.9166666666665,
+      "mean_attempts": 9.416666666666666,
+      "action_counts": {
+        "1": 109
+      }
+    },
+    "2": {
+      "success": 11,
+      "mean_steps": 3785.6666666666665,
+      "mean_attempts": 9.25,
+      "action_counts": {
+        "2": 109
+      }
+    },
+    "3": {
+      "success": 11,
+      "mean_steps": 3651.1666666666665,
+      "mean_attempts": 9.166666666666666,
+      "action_counts": {
+        "3": 108
+      }
+    }
+  },
+  "ppo_vs_fixed_fastest": {
+    "same_action_sequence_scenes": 12,
+    "same_steps_and_success_scenes": 12,
+    "ppo_wins": 0,
+    "ppo_losses": 0,
+    "step_differences": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "note": "If PPO duplicates a fixed action, improved baseline timing is not evidence of an adaptive PPO gain. Session timing is not pooled."
+}

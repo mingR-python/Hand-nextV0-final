@@ -1,0 +1,1022 @@
+# 灵巧手项目全量总账与 Hand-nextV0 主档
+
+> 生成时间：2026-12-26。此文档由本地版本目录、提交包、交流区、PPO 分析、实验 JSON/日志和 Claude 会话索引交叉整理。二进制网格/视频不逐字阅读，但全部纳入文件清单和元数据核验。
+
+## 0. 范围统计
+
+- 扫描唯一文件：22,315
+- 文本/配置扩展名：.obj=5976, .mtl=3666, .stl=2958, .py=2557, .png=1360, .pyc=1019, .xml=882, .pt=736, .urdf=684, .json=634, .glb=372, .yaml=336, .txt=320, .md=317, =178, .log=104, .jpg=78, .0=35, .mp4=32, .webp=30, .html=6, .toml=5, .sh=5, .npz=4, .yml=4, .pdf=4, .in=3, .svg=3, .jsonl=2, .pptx=2, .tsv=1, .ttf=1, .zip=1
+- 版本目录大小：HandV0=1108.6MiB, HandV0.1=679.1MiB, HandV1=1408.6MiB, HandV1-p=627.6MiB, HandV2=627.4MiB, Hand-nextV0=633.8MiB, 决赛交流区=12.3MiB, PPO分析=0.2MiB, _check_src=20.7MiB, 2026ITEAM灵巧手二队_灵巧手开发_提交包=262.4MiB
+
+## 1. 唯一最终任务
+
+Franka Panda + Allegro Hand 在 Genesis/DexSuite 中，视觉识别 3 类形状×3 档明度共 9 件物体；形状决定大区，明度决定槽位；完成抓取、稳定抬升、搬运、放置、撤手和终场验收，9/9 且槽位顺序正确。唯一最终 headline 是完整场景通过，不是单次 lift。
+
+## 2. 版本时间线和可信结论
+
+- **提交包/初赛**｜已交付：源码、BC-T、9件任务视频；README声明 seed211 9/9。不可把初赛已有的形状/明度任务定义伪装成决赛新增。
+- **HandV0**｜已验证强基线：完整 sorting_shape_color；报告中的三策略早期配对 BC-T 41/45终场、完整3/5；后续单BC-T修复复跑 211–215 5/5=45/45，属于不同实验口径。
+- **HandV0.1**｜部分验证：抬升插值、归位、释放、升臂重观测、丢失物体禁止无限旧坐标；最终 GPU 回归日志截至 2026-12-26 最终GPU回归（`work/HandV0.1/outputs/sorting_pick_place/regress-final-211-216/summary.json`）：211、212完成9/9；213完成后逐种子JSON明确为8/9、L-Y未完成；214仍在日志中继续；215完成9/9；216为8/9、L-Y重观测丢失。因此完整结果不是6/6，禁止宣称修复回归全过。
+- **HandV1**｜诊断完成、优势未证：连续22维残差PPO早期奖励失衡导致少抓；v2奖励修复后接近持平但三版本未显示优势；严格配对三独立checkpoint合计990组（不是旧文档1080）。
+- **HandV2**｜原型可运行、优势未证：冻结BC-T，PPO只选0/-35/+35偏航；CUDA actor/critic真实更新；单物体pilot 6对不足；完整seed211 BC-T与PPO均9/9，同布局分屏视频已出。
+- **Hand-nextV0**｜当前主线：将所有好东西合并：冻结BC-T、候选高层决策、事件触发恢复、严格同layout配对、完整终场评估、可解释录像。尚未完成统计优越性。
+
+## 3. 数据口径总表
+
+|数据|可用结论|不能说什么|
+|---|---|---|
+|初赛提交 seed211 9/9|已交付完整成功|不能证明决赛迭代提升|
+|后续 BC-T 211–215 45/45|修复后单基线复现|不能与三策略早期3/5混为同一实验|
+|HandV1 990组配对|当前残差PPO设定未检出优势|不能证明RL整体不可能有效|
+|HandV2 pilot 6对|高层偏航原型能跑|不能做统计推断|
+|HandV2 seed211视频|两策略同layout均9/9|不能说PPO胜出；步数约4133 vs4142|
+|HandV0.1 GPU回归|安全恢复仍有丢失/重试案例|不能称稳定性已整体提升|
+
+## 4. 已验证的好东西（必须继承）
+
+- BC-T权重和SHA256冻结；不重训、不覆盖。
+- RGB-D俯视视觉、开局完整可见性筛选、实体关联、独立高分辨率录像相机。
+- 轨迹整段IK预检、备用偏航、关节归位、抬升插值、稳定抬升10步/5cm、搬运高度、释放间隙、终场AABB/接触/速度判定。
+- 9件按形状和明度排序的完整循环；录像与JSON同产物。
+- 失败要分类、重观测、限制失效缓存；所有策略严格同场景配对。
+- PPO只做高层候选选择和恢复，不能再无界修改22维低层动作。
+
+## 5. 已证伪或禁止重犯
+
+- 不把推开整回合最大位移当作接触前推挤；接触后正常搬运会污染指标。
+- 不用旧107维checkpoint与当前500维观测直接比；不混用单件诊断和量产9偏航×重试。
+- 不把筛选困难样本后的高成功率当算法提升。
+- 不把小样本+1–3pp当胜出；不把单seed视频当统计证据。
+- 不把初赛已有形状/明度感知写成决赛新算法。
+- 不因“用GPU”强搬Genesis单环境物理；分开记录训练设备、物理设备、渲染设备与吞吐。
+- 不允许失败目标在不可见时无限用缓存坐标空抓；但单轮遮挡不应立即判丢，需重观测计数。
+
+## 6. Hand-nextV0 验收协议
+
+1. 预注册场景seed及每个已验收layout_seed；三策略复用同一layout_seed。
+2. 对照至少包含原版BC-T、规则恢复、PPO高层候选；如变更偏航协议，要明写协议差异。
+3. 每个完整场景记录success、slot_order_ok、placed、attempts、steps、失败阶段、首次接触前后TCP-target误差、关节跟踪误差、push_at_close、IK失败、缓存来源。
+4. 训练/开发/盲测分离；完整场景seed是统计单位，单件只是诊断。
+5. 只有盲测配对且置信区间支持，才能称“提升”；否则结论是未检出优势/机制可运行。
+6. 最终视频必须同layout双画面、显示首选候选/实际候选/失败恢复和最终9/9。
+
+## 7. 文档和产物索引
+
+- `D:\02_开发\灵巧手\2026ITEAM灵巧手二队_灵巧手开发_提交包\README.md` (2.6KiB)：# 2026 年机器人与算法大赛 · 灵巧手开发赛道（初赛）提交包；## 1. 提交内容；## 2. 任务与结果摘要；## 3. 运行与复现；## 4. 文件校验
+- `D:\02_开发\灵巧手\PPO分析\PPO效果变差原因分析.md` (5.4KiB)：# 为什么加入 PPO 后效果反而下降？；## ——BC-T 残差 PPO 复盘；## 结论摘要；## 1. 先确认对比口径；### 1.1 91% 是“终场放置”，不是“稳定抓取”
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\CONTRIBUTING.md` (2.8KiB)：# Contributing to DexSuite；## Set up；## Before you open a pull request；## Add a task；## Add an arm or an end-effector
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\README.md` (6.1KiB)：# 2026 Robot and Algorithm Competition — Dexterous Hand Object Sorting；## 1. Simulation platform and versions；## 2. Dependencies and installation；## 3. Running the main task；## 4. Model source
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\README_UPSTREAM.md` (20.4KiB)：# 2026 年机器人与算法大赛 · 灵巧手物体分类；## 技术路线与进度；## 文档与目录；## 文档维护约定；## Built for real dexterity.
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\THIRD_PARTY_LICENSES.md` (5.9KiB)：# Third-party models and code；## Arms (`dexsuite/models/manipulators`)；## Hands and grippers (`dexsuite/models/grippers`)；## Scene (`dexsuite/models/arena`)；## Objects (`dexsuite/models/objects`)
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\grippers\allegro\assets\README.md` (1.4KiB)：# Allegro Hand V3 Description (MJCF)；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\grippers\leap\assets\CHANGELOG.md` (0.2KiB)：# Changelog – Leap Hand Description；## [2025-02-06]；## [2024-09-06]
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\grippers\leap\assets\README.md` (3.8KiB)：# Leap Hand Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；### Right Hand
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\grippers\robotiq\assets\CHANGELOG.md` (0.1KiB)：# Changelog – Robotiq 2F-85 Description；## [2024-12-02]
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\grippers\robotiq\assets\README.md` (1.7KiB)：# Robotiq 2F-85 Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\grippers\schunk\assets\schunk.md` (1.7KiB)：# Schunk SVH Hand - Genesis Joint Configuration；## Genesis Joint Order and DOF Indices；## Final Controllable Indices
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\grippers\shadow\assets\CHANGELOG.md` (0.2KiB)：# Changelog – Shadow Hand E3M5 Description；## [2022-09-07]
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\grippers\shadow\assets\README.md` (1.9KiB)：# Shadow Hand E3M5 Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\manipulators\aloha_tactile\assets\CHANGELOG.md` (0.2KiB)：# Changelog – ViperX 300 6DOF Description；## [2023-12-05]
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\manipulators\aloha_tactile\assets\README.md` (1.8KiB)：# ViperX 300 6DOF Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\manipulators\franka\README.md` (2.7KiB)：# Arm-to-gripper adapter YAML；### 6. Debugging tips；# → {'visible': True, 'type': 'cylinder', 'pos_offset': [...], ...}
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\manipulators\franka\assets\README.md` (2.2KiB)：# Franka Emika Panda Description (MJCF)；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\manipulators\franka_fr3\assets\CHANGELOG.md` (0.4KiB)：# Changelog – Franka Robotics FR3 Description；## [2025-07-02]；## [2025-04-25]；## [2024-05-31]
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\manipulators\franka_fr3\assets\README.md` (1.8KiB)：# Franka Robotics FR3 Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\manipulators\gen3\assets\CHANGELOG.md` (0.1KiB)：# Changelog – Kinova Gen3 Description；## [2024-06-28]
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\manipulators\gen3\assets\README.md` (2.9KiB)：# Kinova Gen3 Description (MJCF)；## Changelog；## Overview；## MJCF derivation steps；## Robotiq 2F-85
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\manipulators\gen3_lite\assets\CHANGELOG.md` (0.1KiB)：# Changelog – Gen3 Lite Description；## [2025-27-08]
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\manipulators\gen3_lite\assets\README.md` (2.9KiB)：# Kinova Gen3 Lite Description (MJCF)；## Changelog；## Overview；## MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\manipulators\kuka\assets\CHANGELOG.md` (0.2KiB)：# Changelog – KUKA LBR iiwa 14 Description；## [2023-05-18]
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\manipulators\kuka\assets\README.md` (1.7KiB)：# KUKA LBR iiwa 14 Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\manipulators\link6\assets\CHANGELOG.md` (0.1KiB)：# Changelog – Kinova Link6 Description；## [2025-08-11]
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\manipulators\link6\assets\README.md` (2.5KiB)：# Kinova Gen3 Description (MJCF)；## Changelog；## Overview；## MJCF derivation steps；## Robotiq 2F-85
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\manipulators\lite6\assets\CHANGELOG.md` (0.1KiB)：# Changelog – Lite 6 Description；## [2023-11-03]
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\manipulators\so_100\assets\CHANGELOG.md` (0.3KiB)：# Changelog – Standard Open Arm-100 5DOF - Version 1.3 Description；## [2025-06-09]；## [2024-11-25]
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\manipulators\so_100\assets\README.md` (1.7KiB)：# Standard Open Arm-100 5DOF - Version 1.3 Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\manipulators\trossen_vx250s\assets\CHANGELOG.md` (0.2KiB)：# Changelog – WidowX 250 6DOF Description；## [2024-06-04]
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\manipulators\trossen_vx250s\assets\README.md` (1.9KiB)：# WidowX 250 6DOF Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\manipulators\trossen_vx300s\assets\CHANGELOG.md` (0.2KiB)：# Changelog – ViperX 300 6DOF Description；## [2023-12-05]
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\manipulators\trossen_vx300s\assets\README.md` (1.8KiB)：# ViperX 300 6DOF Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\manipulators\ur10\assets\CHANGELOG.md` (0.2KiB)：# Changelog – Universal Robots UR10e Description；## [2022-09-07]
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\manipulators\ur10\assets\README.md` (2.1KiB)：# Universal Robots UR10e Description (MJCF)；## Changelog；## Overview；### URDF → MJCF derivation steps；### Notes
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\manipulators\ur5\assets\README.md` (1.6KiB)：# Universal Robots UR5e Description (MJCF)；## Overview；### URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\options\options.md` (12.6KiB)：# DexSuite API Guide；## 1. The Core Function: `ds.make`；### A. Options Object API；### B. Direct API；# Single Arm
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\docs\DEMO_HANDOFF.md` (3.2KiB)：# 九物体分类 Demo 交接；## 环境准备；## 准备 BC-T 权重；## 运行种子 211；## 验收
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\docs\REPRODUCTION_GUIDE.md` (57.7KiB)：# 赛方复现指南；## 本期重点改动与理由；## 1. 项目与当前交付范围；## 2. 实测设备与硬件要求；## 3. 操作系统及基础软件
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\docs\SORTING_PICK_PLACE_REPORT.md` (15.0KiB)：# 多物体抓取、搬运与分类放置开发报告；## 重点改动与理由；## 流程与实现；### 0.4.2 开局标记与遮挡处理；## 0.4.3 九物体场景与三种抓取策略对照
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\docs\TEAM_GUIDE.md` (10.2KiB)：# 队员技术路线说明；## 1. 我们要做什么；## 2. 为什么选这些工具和机器人；## 3. 哪些模块要合作；## 4. 现在做到哪一步
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\scripts\automated_data_collection\README.md` (6.3KiB)：# Automated Data Collection；## Scripts；## Action Convention；## Running；## Smooth Grasp-to-Motion Transition
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\scripts\imitation_learning\robomimic\README.md` (9.0KiB)：# DexSuite robomimic Training；## Install；## Datasets；## Policy Shape；## ACT
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\scripts\interactive_builder\README.md` (1.1KiB)：# DexSuite Interactive Builder；## Run (recommended)；## Notes
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\scripts\packaging\README_pypi.md` (4.3KiB)：## Install；## Quickstart；## Citation；## License
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\scripts\reinforcement_learning\skrl\README.md` (5.3KiB)：# DexSuite SKRL Training；## Quick Start；## Supported Matrix；## Layout；## Capacity Benchmark
+- `D:\02_开发\灵巧手\work\Hand-nextV0\THIRD_PARTY_LICENSES.md` (5.9KiB)：# Third-party models and code；## Arms (`dexsuite/models/manipulators`)；## Hands and grippers (`dexsuite/models/grippers`)；## Scene (`dexsuite/models/arena`)；## Objects (`dexsuite/models/objects`)
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\grippers\allegro\assets\README.md` (1.4KiB)：# Allegro Hand V3 Description (MJCF)；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\grippers\leap\assets\CHANGELOG.md` (0.2KiB)：# Changelog – Leap Hand Description；## [2025-02-06]；## [2024-09-06]
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\grippers\leap\assets\README.md` (3.8KiB)：# Leap Hand Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；### Right Hand
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\grippers\robotiq\assets\CHANGELOG.md` (0.1KiB)：# Changelog – Robotiq 2F-85 Description；## [2024-12-02]
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\grippers\robotiq\assets\README.md` (1.7KiB)：# Robotiq 2F-85 Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\grippers\schunk\assets\schunk.md` (1.7KiB)：# Schunk SVH Hand - Genesis Joint Configuration；## Genesis Joint Order and DOF Indices；## Final Controllable Indices
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\grippers\shadow\assets\CHANGELOG.md` (0.2KiB)：# Changelog – Shadow Hand E3M5 Description；## [2022-09-07]
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\grippers\shadow\assets\README.md` (1.9KiB)：# Shadow Hand E3M5 Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\manipulators\aloha_tactile\assets\CHANGELOG.md` (0.2KiB)：# Changelog – ViperX 300 6DOF Description；## [2023-12-05]
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\manipulators\aloha_tactile\assets\README.md` (1.8KiB)：# ViperX 300 6DOF Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\manipulators\franka\README.md` (2.7KiB)：# Arm-to-gripper adapter YAML；### 6. Debugging tips；# → {'visible': True, 'type': 'cylinder', 'pos_offset': [...], ...}
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\manipulators\franka\assets\README.md` (2.2KiB)：# Franka Emika Panda Description (MJCF)；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\manipulators\franka_fr3\assets\CHANGELOG.md` (0.4KiB)：# Changelog – Franka Robotics FR3 Description；## [2025-07-02]；## [2025-04-25]；## [2024-05-31]
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\manipulators\franka_fr3\assets\README.md` (1.8KiB)：# Franka Robotics FR3 Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\manipulators\gen3\assets\CHANGELOG.md` (0.1KiB)：# Changelog – Kinova Gen3 Description；## [2024-06-28]
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\manipulators\gen3\assets\README.md` (2.9KiB)：# Kinova Gen3 Description (MJCF)；## Changelog；## Overview；## MJCF derivation steps；## Robotiq 2F-85
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\manipulators\gen3_lite\assets\CHANGELOG.md` (0.1KiB)：# Changelog – Gen3 Lite Description；## [2025-27-08]
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\manipulators\gen3_lite\assets\README.md` (2.9KiB)：# Kinova Gen3 Lite Description (MJCF)；## Changelog；## Overview；## MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\manipulators\kuka\assets\CHANGELOG.md` (0.2KiB)：# Changelog – KUKA LBR iiwa 14 Description；## [2023-05-18]
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\manipulators\kuka\assets\README.md` (1.7KiB)：# KUKA LBR iiwa 14 Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\manipulators\link6\assets\CHANGELOG.md` (0.1KiB)：# Changelog – Kinova Link6 Description；## [2025-08-11]
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\manipulators\link6\assets\README.md` (2.5KiB)：# Kinova Gen3 Description (MJCF)；## Changelog；## Overview；## MJCF derivation steps；## Robotiq 2F-85
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\manipulators\lite6\assets\CHANGELOG.md` (0.1KiB)：# Changelog – Lite 6 Description；## [2023-11-03]
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\manipulators\so_100\assets\CHANGELOG.md` (0.3KiB)：# Changelog – Standard Open Arm-100 5DOF - Version 1.3 Description；## [2025-06-09]；## [2024-11-25]
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\manipulators\so_100\assets\README.md` (1.7KiB)：# Standard Open Arm-100 5DOF - Version 1.3 Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\manipulators\trossen_vx250s\assets\CHANGELOG.md` (0.2KiB)：# Changelog – WidowX 250 6DOF Description；## [2024-06-04]
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\manipulators\trossen_vx250s\assets\README.md` (1.9KiB)：# WidowX 250 6DOF Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\manipulators\trossen_vx300s\assets\CHANGELOG.md` (0.2KiB)：# Changelog – ViperX 300 6DOF Description；## [2023-12-05]
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\manipulators\trossen_vx300s\assets\README.md` (1.8KiB)：# ViperX 300 6DOF Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\manipulators\ur10\assets\CHANGELOG.md` (0.2KiB)：# Changelog – Universal Robots UR10e Description；## [2022-09-07]
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\manipulators\ur10\assets\README.md` (2.1KiB)：# Universal Robots UR10e Description (MJCF)；## Changelog；## Overview；### URDF → MJCF derivation steps；### Notes
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\manipulators\ur5\assets\README.md` (1.6KiB)：# Universal Robots UR5e Description (MJCF)；## Overview；### URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\options\options.md` (12.6KiB)：# DexSuite API Guide；## 1. The Core Function: `ds.make`；### A. Options Object API；### B. Direct API；# Single Arm
+- `D:\02_开发\灵巧手\work\Hand-nextV0\scripts\automated_data_collection\README.md` (6.3KiB)：# Automated Data Collection；## Scripts；## Action Convention；## Running；## Smooth Grasp-to-Motion Transition
+- `D:\02_开发\灵巧手\work\Hand-nextV0\scripts\imitation_learning\robomimic\README.md` (9.0KiB)：# DexSuite robomimic Training；## Install；## Datasets；## Policy Shape；## ACT
+- `D:\02_开发\灵巧手\work\Hand-nextV0\scripts\interactive_builder\README.md` (1.1KiB)：# DexSuite Interactive Builder；## Run (recommended)；## Notes
+- `D:\02_开发\灵巧手\work\Hand-nextV0\scripts\packaging\README_pypi.md` (4.3KiB)：## Install；## Quickstart；## Citation；## License
+- `D:\02_开发\灵巧手\work\Hand-nextV0\scripts\reinforcement_learning\skrl\README.md` (5.3KiB)：# DexSuite SKRL Training；## Quick Start；## Supported Matrix；## Layout；## Capacity Benchmark
+- `D:\02_开发\灵巧手\work\HandV0.1\CONTRIBUTING.md` (2.8KiB)：# Contributing to DexSuite；## Set up；## Before you open a pull request；## Add a task；## Add an arm or an end-effector
+- `D:\02_开发\灵巧手\work\HandV0.1\README.md` (20.4KiB)：# 2026 年机器人与算法大赛 · 灵巧手物体分类；## 技术路线与进度；## 文档与目录；## 文档维护约定；## Built for real dexterity.
+- `D:\02_开发\灵巧手\work\HandV0.1\THIRD_PARTY_LICENSES.md` (5.9KiB)：# Third-party models and code；## Arms (`dexsuite/models/manipulators`)；## Hands and grippers (`dexsuite/models/grippers`)；## Scene (`dexsuite/models/arena`)；## Objects (`dexsuite/models/objects`)
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\grippers\allegro\assets\README.md` (1.4KiB)：# Allegro Hand V3 Description (MJCF)；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\grippers\leap\assets\CHANGELOG.md` (0.2KiB)：# Changelog – Leap Hand Description；## [2025-02-06]；## [2024-09-06]
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\grippers\leap\assets\README.md` (3.8KiB)：# Leap Hand Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；### Right Hand
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\grippers\robotiq\assets\CHANGELOG.md` (0.1KiB)：# Changelog – Robotiq 2F-85 Description；## [2024-12-02]
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\grippers\robotiq\assets\README.md` (1.7KiB)：# Robotiq 2F-85 Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\grippers\schunk\assets\schunk.md` (1.7KiB)：# Schunk SVH Hand - Genesis Joint Configuration；## Genesis Joint Order and DOF Indices；## Final Controllable Indices
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\grippers\shadow\assets\CHANGELOG.md` (0.2KiB)：# Changelog – Shadow Hand E3M5 Description；## [2022-09-07]
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\grippers\shadow\assets\README.md` (1.9KiB)：# Shadow Hand E3M5 Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\manipulators\aloha_tactile\assets\CHANGELOG.md` (0.2KiB)：# Changelog – ViperX 300 6DOF Description；## [2023-12-05]
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\manipulators\aloha_tactile\assets\README.md` (1.8KiB)：# ViperX 300 6DOF Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\manipulators\franka\README.md` (2.7KiB)：# Arm-to-gripper adapter YAML；### 6. Debugging tips；# → {'visible': True, 'type': 'cylinder', 'pos_offset': [...], ...}
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\manipulators\franka\assets\README.md` (2.2KiB)：# Franka Emika Panda Description (MJCF)；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\manipulators\franka_fr3\assets\CHANGELOG.md` (0.4KiB)：# Changelog – Franka Robotics FR3 Description；## [2025-07-02]；## [2025-04-25]；## [2024-05-31]
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\manipulators\franka_fr3\assets\README.md` (1.8KiB)：# Franka Robotics FR3 Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\manipulators\gen3\assets\CHANGELOG.md` (0.1KiB)：# Changelog – Kinova Gen3 Description；## [2024-06-28]
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\manipulators\gen3\assets\README.md` (2.9KiB)：# Kinova Gen3 Description (MJCF)；## Changelog；## Overview；## MJCF derivation steps；## Robotiq 2F-85
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\manipulators\gen3_lite\assets\CHANGELOG.md` (0.1KiB)：# Changelog – Gen3 Lite Description；## [2025-27-08]
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\manipulators\gen3_lite\assets\README.md` (2.9KiB)：# Kinova Gen3 Lite Description (MJCF)；## Changelog；## Overview；## MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\manipulators\kuka\assets\CHANGELOG.md` (0.2KiB)：# Changelog – KUKA LBR iiwa 14 Description；## [2023-05-18]
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\manipulators\kuka\assets\README.md` (1.7KiB)：# KUKA LBR iiwa 14 Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\manipulators\link6\assets\CHANGELOG.md` (0.1KiB)：# Changelog – Kinova Link6 Description；## [2025-08-11]
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\manipulators\link6\assets\README.md` (2.5KiB)：# Kinova Gen3 Description (MJCF)；## Changelog；## Overview；## MJCF derivation steps；## Robotiq 2F-85
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\manipulators\lite6\assets\CHANGELOG.md` (0.1KiB)：# Changelog – Lite 6 Description；## [2023-11-03]
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\manipulators\so_100\assets\CHANGELOG.md` (0.3KiB)：# Changelog – Standard Open Arm-100 5DOF - Version 1.3 Description；## [2025-06-09]；## [2024-11-25]
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\manipulators\so_100\assets\README.md` (1.7KiB)：# Standard Open Arm-100 5DOF - Version 1.3 Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\manipulators\trossen_vx250s\assets\CHANGELOG.md` (0.2KiB)：# Changelog – WidowX 250 6DOF Description；## [2024-06-04]
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\manipulators\trossen_vx250s\assets\README.md` (1.9KiB)：# WidowX 250 6DOF Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\manipulators\trossen_vx300s\assets\CHANGELOG.md` (0.2KiB)：# Changelog – ViperX 300 6DOF Description；## [2023-12-05]
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\manipulators\trossen_vx300s\assets\README.md` (1.8KiB)：# ViperX 300 6DOF Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\manipulators\ur10\assets\CHANGELOG.md` (0.2KiB)：# Changelog – Universal Robots UR10e Description；## [2022-09-07]
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\manipulators\ur10\assets\README.md` (2.1KiB)：# Universal Robots UR10e Description (MJCF)；## Changelog；## Overview；### URDF → MJCF derivation steps；### Notes
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\manipulators\ur5\assets\README.md` (1.6KiB)：# Universal Robots UR5e Description (MJCF)；## Overview；### URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\options\options.md` (12.6KiB)：# DexSuite API Guide；## 1. The Core Function: `ds.make`；### A. Options Object API；### B. Direct API；# Single Arm
+- `D:\02_开发\灵巧手\work\HandV0.1\scripts\automated_data_collection\README.md` (6.3KiB)：# Automated Data Collection；## Scripts；## Action Convention；## Running；## Smooth Grasp-to-Motion Transition
+- `D:\02_开发\灵巧手\work\HandV0.1\scripts\imitation_learning\robomimic\README.md` (9.0KiB)：# DexSuite robomimic Training；## Install；## Datasets；## Policy Shape；## ACT
+- `D:\02_开发\灵巧手\work\HandV0.1\scripts\interactive_builder\README.md` (1.1KiB)：# DexSuite Interactive Builder；## Run (recommended)；## Notes
+- `D:\02_开发\灵巧手\work\HandV0.1\scripts\packaging\README_pypi.md` (4.3KiB)：## Install；## Quickstart；## Citation；## License
+- `D:\02_开发\灵巧手\work\HandV0.1\scripts\reinforcement_learning\skrl\README.md` (5.3KiB)：# DexSuite SKRL Training；## Quick Start；## Supported Matrix；## Layout；## Capacity Benchmark
+- `D:\02_开发\灵巧手\work\HandV0\CONTRIBUTING.md` (2.8KiB)：# Contributing to DexSuite；## Set up；## Before you open a pull request；## Add a task；## Add an arm or an end-effector
+- `D:\02_开发\灵巧手\work\HandV0\README.md` (20.4KiB)：# 2026 年机器人与算法大赛 · 灵巧手物体分类；## 技术路线与进度；## 文档与目录；## 文档维护约定；## Built for real dexterity.
+- `D:\02_开发\灵巧手\work\HandV0\THIRD_PARTY_LICENSES.md` (5.9KiB)：# Third-party models and code；## Arms (`dexsuite/models/manipulators`)；## Hands and grippers (`dexsuite/models/grippers`)；## Scene (`dexsuite/models/arena`)；## Objects (`dexsuite/models/objects`)
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\grippers\allegro\assets\README.md` (1.4KiB)：# Allegro Hand V3 Description (MJCF)；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\grippers\leap\assets\CHANGELOG.md` (0.2KiB)：# Changelog – Leap Hand Description；## [2025-02-06]；## [2024-09-06]
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\grippers\leap\assets\README.md` (3.8KiB)：# Leap Hand Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；### Right Hand
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\grippers\robotiq\assets\CHANGELOG.md` (0.1KiB)：# Changelog – Robotiq 2F-85 Description；## [2024-12-02]
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\grippers\robotiq\assets\README.md` (1.7KiB)：# Robotiq 2F-85 Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\grippers\schunk\assets\schunk.md` (1.7KiB)：# Schunk SVH Hand - Genesis Joint Configuration；## Genesis Joint Order and DOF Indices；## Final Controllable Indices
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\grippers\shadow\assets\CHANGELOG.md` (0.2KiB)：# Changelog – Shadow Hand E3M5 Description；## [2022-09-07]
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\grippers\shadow\assets\README.md` (1.9KiB)：# Shadow Hand E3M5 Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\manipulators\aloha_tactile\assets\CHANGELOG.md` (0.2KiB)：# Changelog – ViperX 300 6DOF Description；## [2023-12-05]
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\manipulators\aloha_tactile\assets\README.md` (1.8KiB)：# ViperX 300 6DOF Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\manipulators\franka\README.md` (2.7KiB)：# Arm-to-gripper adapter YAML；### 6. Debugging tips；# → {'visible': True, 'type': 'cylinder', 'pos_offset': [...], ...}
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\manipulators\franka\assets\README.md` (2.2KiB)：# Franka Emika Panda Description (MJCF)；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\manipulators\franka_fr3\assets\CHANGELOG.md` (0.4KiB)：# Changelog – Franka Robotics FR3 Description；## [2025-07-02]；## [2025-04-25]；## [2024-05-31]
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\manipulators\franka_fr3\assets\README.md` (1.8KiB)：# Franka Robotics FR3 Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\manipulators\gen3\assets\CHANGELOG.md` (0.1KiB)：# Changelog – Kinova Gen3 Description；## [2024-06-28]
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\manipulators\gen3\assets\README.md` (2.9KiB)：# Kinova Gen3 Description (MJCF)；## Changelog；## Overview；## MJCF derivation steps；## Robotiq 2F-85
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\manipulators\gen3_lite\assets\CHANGELOG.md` (0.1KiB)：# Changelog – Gen3 Lite Description；## [2025-27-08]
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\manipulators\gen3_lite\assets\README.md` (2.9KiB)：# Kinova Gen3 Lite Description (MJCF)；## Changelog；## Overview；## MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\manipulators\kuka\assets\CHANGELOG.md` (0.2KiB)：# Changelog – KUKA LBR iiwa 14 Description；## [2023-05-18]
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\manipulators\kuka\assets\README.md` (1.7KiB)：# KUKA LBR iiwa 14 Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\manipulators\link6\assets\CHANGELOG.md` (0.1KiB)：# Changelog – Kinova Link6 Description；## [2025-08-11]
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\manipulators\link6\assets\README.md` (2.5KiB)：# Kinova Gen3 Description (MJCF)；## Changelog；## Overview；## MJCF derivation steps；## Robotiq 2F-85
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\manipulators\lite6\assets\CHANGELOG.md` (0.1KiB)：# Changelog – Lite 6 Description；## [2023-11-03]
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\manipulators\so_100\assets\CHANGELOG.md` (0.3KiB)：# Changelog – Standard Open Arm-100 5DOF - Version 1.3 Description；## [2025-06-09]；## [2024-11-25]
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\manipulators\so_100\assets\README.md` (1.7KiB)：# Standard Open Arm-100 5DOF - Version 1.3 Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\manipulators\trossen_vx250s\assets\CHANGELOG.md` (0.2KiB)：# Changelog – WidowX 250 6DOF Description；## [2024-06-04]
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\manipulators\trossen_vx250s\assets\README.md` (1.9KiB)：# WidowX 250 6DOF Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\manipulators\trossen_vx300s\assets\CHANGELOG.md` (0.2KiB)：# Changelog – ViperX 300 6DOF Description；## [2023-12-05]
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\manipulators\trossen_vx300s\assets\README.md` (1.8KiB)：# ViperX 300 6DOF Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\manipulators\ur10\assets\CHANGELOG.md` (0.2KiB)：# Changelog – Universal Robots UR10e Description；## [2022-09-07]
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\manipulators\ur10\assets\README.md` (2.1KiB)：# Universal Robots UR10e Description (MJCF)；## Changelog；## Overview；### URDF → MJCF derivation steps；### Notes
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\manipulators\ur5\assets\README.md` (1.6KiB)：# Universal Robots UR5e Description (MJCF)；## Overview；### URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\options\options.md` (12.6KiB)：# DexSuite API Guide；## 1. The Core Function: `ds.make`；### A. Options Object API；### B. Direct API；# Single Arm
+- `D:\02_开发\灵巧手\work\HandV0\docs\DEMO_HANDOFF.md` (3.2KiB)：# 九物体分类 Demo 交接；## 环境准备；## 准备 BC-T 权重；## 运行种子 211；## 验收
+- `D:\02_开发\灵巧手\work\HandV0\docs\REPRODUCTION_GUIDE.md` (57.7KiB)：# 赛方复现指南；## 本期重点改动与理由；## 1. 项目与当前交付范围；## 2. 实测设备与硬件要求；## 3. 操作系统及基础软件
+- `D:\02_开发\灵巧手\work\HandV0\docs\SORTING_PICK_PLACE_REPORT.md` (15.0KiB)：# 多物体抓取、搬运与分类放置开发报告；## 重点改动与理由；## 流程与实现；### 0.4.2 开局标记与遮挡处理；## 0.4.3 九物体场景与三种抓取策略对照
+- `D:\02_开发\灵巧手\work\HandV0\docs\TEAM_GUIDE.md` (10.2KiB)：# 队员技术路线说明；## 1. 我们要做什么；## 2. 为什么选这些工具和机器人；## 3. 哪些模块要合作；## 4. 现在做到哪一步
+- `D:\02_开发\灵巧手\work\HandV0\scripts\automated_data_collection\README.md` (6.3KiB)：# Automated Data Collection；## Scripts；## Action Convention；## Running；## Smooth Grasp-to-Motion Transition
+- `D:\02_开发\灵巧手\work\HandV0\scripts\imitation_learning\robomimic\README.md` (9.0KiB)：# DexSuite robomimic Training；## Install；## Datasets；## Policy Shape；## ACT
+- `D:\02_开发\灵巧手\work\HandV0\scripts\interactive_builder\README.md` (1.1KiB)：# DexSuite Interactive Builder；## Run (recommended)；## Notes
+- `D:\02_开发\灵巧手\work\HandV0\scripts\packaging\README_pypi.md` (4.3KiB)：## Install；## Quickstart；## Citation；## License
+- `D:\02_开发\灵巧手\work\HandV0\scripts\reinforcement_learning\skrl\README.md` (5.3KiB)：# DexSuite SKRL Training；## Quick Start；## Supported Matrix；## Layout；## Capacity Benchmark
+- `D:\02_开发\灵巧手\work\HandV1-p\CONTRIBUTING.md` (2.8KiB)：# Contributing to DexSuite；## Set up；## Before you open a pull request；## Add a task；## Add an arm or an end-effector
+- `D:\02_开发\灵巧手\work\HandV1-p\HANDV1_DIAGNOSIS.md` (11.8KiB)：# HandV1 诊断报告：残差 PPO 为什么无法提升 BC-T；## 0. 起点；## 1. 排除的假设（逐条用实验否证）；### 1.1 「视觉定位不准导致抓空」— 否证；### 1.2 「目标点 IK 不可达」— 否证
+- `D:\02_开发\灵巧手\work\HandV1-p\HANDV1_续跑指南.md` (6.2KiB)：# HandV1 续跑指南（2026-12-23 存档）；## 一句话总结现在到哪了；## 1. 环境准备（每次开新终端都要）；## 2. 已确认的核心结论；### 2.1 失败机制（最重要）
+- `D:\02_开发\灵巧手\work\HandV1-p\PPO下降的根因与修复.md` (9.0KiB)：# 为什么加了 PPO 反而下降？—— 根因与修复；## 一、现象；## 二、关键线索：PPO 把推开量压到 0 反而失败；### 交叉验证：同条件对比；## 三、根因：奖励量级失衡（是我设计的问题）
+- `D:\02_开发\灵巧手\work\HandV1-p\README.md` (20.4KiB)：# 2026 年机器人与算法大赛 · 灵巧手物体分类；## 技术路线与进度；## 文档与目录；## 文档维护约定；## Built for real dexterity.
+- `D:\02_开发\灵巧手\work\HandV1-p\THIRD_PARTY_LICENSES.md` (5.9KiB)：# Third-party models and code；## Arms (`dexsuite/models/manipulators`)；## Hands and grippers (`dexsuite/models/grippers`)；## Scene (`dexsuite/models/arena`)；## Objects (`dexsuite/models/objects`)
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\grippers\allegro\assets\README.md` (1.4KiB)：# Allegro Hand V3 Description (MJCF)；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\grippers\leap\assets\CHANGELOG.md` (0.2KiB)：# Changelog – Leap Hand Description；## [2025-02-06]；## [2024-09-06]
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\grippers\leap\assets\README.md` (3.8KiB)：# Leap Hand Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；### Right Hand
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\grippers\robotiq\assets\CHANGELOG.md` (0.1KiB)：# Changelog – Robotiq 2F-85 Description；## [2024-12-02]
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\grippers\robotiq\assets\README.md` (1.7KiB)：# Robotiq 2F-85 Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\grippers\schunk\assets\schunk.md` (1.7KiB)：# Schunk SVH Hand - Genesis Joint Configuration；## Genesis Joint Order and DOF Indices；## Final Controllable Indices
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\grippers\shadow\assets\CHANGELOG.md` (0.2KiB)：# Changelog – Shadow Hand E3M5 Description；## [2022-09-07]
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\grippers\shadow\assets\README.md` (1.9KiB)：# Shadow Hand E3M5 Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\manipulators\aloha_tactile\assets\CHANGELOG.md` (0.2KiB)：# Changelog – ViperX 300 6DOF Description；## [2023-12-05]
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\manipulators\aloha_tactile\assets\README.md` (1.8KiB)：# ViperX 300 6DOF Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\manipulators\franka\README.md` (2.7KiB)：# Arm-to-gripper adapter YAML；### 6. Debugging tips；# → {'visible': True, 'type': 'cylinder', 'pos_offset': [...], ...}
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\manipulators\franka\assets\README.md` (2.2KiB)：# Franka Emika Panda Description (MJCF)；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\manipulators\franka_fr3\assets\CHANGELOG.md` (0.4KiB)：# Changelog – Franka Robotics FR3 Description；## [2025-07-02]；## [2025-04-25]；## [2024-05-31]
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\manipulators\franka_fr3\assets\README.md` (1.8KiB)：# Franka Robotics FR3 Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\manipulators\gen3\assets\CHANGELOG.md` (0.1KiB)：# Changelog – Kinova Gen3 Description；## [2024-06-28]
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\manipulators\gen3\assets\README.md` (2.9KiB)：# Kinova Gen3 Description (MJCF)；## Changelog；## Overview；## MJCF derivation steps；## Robotiq 2F-85
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\manipulators\gen3_lite\assets\CHANGELOG.md` (0.1KiB)：# Changelog – Gen3 Lite Description；## [2025-27-08]
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\manipulators\gen3_lite\assets\README.md` (2.9KiB)：# Kinova Gen3 Lite Description (MJCF)；## Changelog；## Overview；## MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\manipulators\kuka\assets\CHANGELOG.md` (0.2KiB)：# Changelog – KUKA LBR iiwa 14 Description；## [2023-05-18]
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\manipulators\kuka\assets\README.md` (1.7KiB)：# KUKA LBR iiwa 14 Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\manipulators\link6\assets\CHANGELOG.md` (0.1KiB)：# Changelog – Kinova Link6 Description；## [2025-08-11]
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\manipulators\link6\assets\README.md` (2.5KiB)：# Kinova Gen3 Description (MJCF)；## Changelog；## Overview；## MJCF derivation steps；## Robotiq 2F-85
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\manipulators\lite6\assets\CHANGELOG.md` (0.1KiB)：# Changelog – Lite 6 Description；## [2023-11-03]
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\manipulators\so_100\assets\CHANGELOG.md` (0.3KiB)：# Changelog – Standard Open Arm-100 5DOF - Version 1.3 Description；## [2025-06-09]；## [2024-11-25]
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\manipulators\so_100\assets\README.md` (1.7KiB)：# Standard Open Arm-100 5DOF - Version 1.3 Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\manipulators\trossen_vx250s\assets\CHANGELOG.md` (0.2KiB)：# Changelog – WidowX 250 6DOF Description；## [2024-06-04]
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\manipulators\trossen_vx250s\assets\README.md` (1.9KiB)：# WidowX 250 6DOF Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\manipulators\trossen_vx300s\assets\CHANGELOG.md` (0.2KiB)：# Changelog – ViperX 300 6DOF Description；## [2023-12-05]
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\manipulators\trossen_vx300s\assets\README.md` (1.8KiB)：# ViperX 300 6DOF Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\manipulators\ur10\assets\CHANGELOG.md` (0.2KiB)：# Changelog – Universal Robots UR10e Description；## [2022-09-07]
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\manipulators\ur10\assets\README.md` (2.1KiB)：# Universal Robots UR10e Description (MJCF)；## Changelog；## Overview；### URDF → MJCF derivation steps；### Notes
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\manipulators\ur5\assets\README.md` (1.6KiB)：# Universal Robots UR5e Description (MJCF)；## Overview；### URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\options\options.md` (12.6KiB)：# DexSuite API Guide；## 1. The Core Function: `ds.make`；### A. Options Object API；### B. Direct API；# Single Arm
+- `D:\02_开发\灵巧手\work\HandV1-p\docs\DEMO_HANDOFF.md` (3.2KiB)：# 九物体分类 Demo 交接；## 环境准备；## 准备 BC-T 权重；## 运行种子 211；## 验收
+- `D:\02_开发\灵巧手\work\HandV1-p\docs\REPRODUCTION_GUIDE.md` (57.7KiB)：# 赛方复现指南；## 本期重点改动与理由；## 1. 项目与当前交付范围；## 2. 实测设备与硬件要求；## 3. 操作系统及基础软件
+- `D:\02_开发\灵巧手\work\HandV1-p\docs\SORTING_PICK_PLACE_REPORT.md` (15.0KiB)：# 多物体抓取、搬运与分类放置开发报告；## 重点改动与理由；## 流程与实现；### 0.4.2 开局标记与遮挡处理；## 0.4.3 九物体场景与三种抓取策略对照
+- `D:\02_开发\灵巧手\work\HandV1-p\docs\TEAM_GUIDE.md` (10.2KiB)：# 队员技术路线说明；## 1. 我们要做什么；## 2. 为什么选这些工具和机器人；## 3. 哪些模块要合作；## 4. 现在做到哪一步
+- `D:\02_开发\灵巧手\work\HandV1-p\scripts\automated_data_collection\README.md` (6.3KiB)：# Automated Data Collection；## Scripts；## Action Convention；## Running；## Smooth Grasp-to-Motion Transition
+- `D:\02_开发\灵巧手\work\HandV1-p\scripts\imitation_learning\robomimic\README.md` (9.0KiB)：# DexSuite robomimic Training；## Install；## Datasets；## Policy Shape；## ACT
+- `D:\02_开发\灵巧手\work\HandV1-p\scripts\interactive_builder\README.md` (1.1KiB)：# DexSuite Interactive Builder；## Run (recommended)；## Notes
+- `D:\02_开发\灵巧手\work\HandV1-p\scripts\packaging\README_pypi.md` (4.3KiB)：## Install；## Quickstart；## Citation；## License
+- `D:\02_开发\灵巧手\work\HandV1-p\scripts\reinforcement_learning\skrl\README.md` (5.3KiB)：# DexSuite SKRL Training；## Quick Start；## Supported Matrix；## Layout；## Capacity Benchmark
+- `D:\02_开发\灵巧手\work\HandV1-p\结论速览_答辩用.md` (7.9KiB)：# 结论速览：残差 PPO 在灵巧手分拣任务上的适用边界；## 一句话结论；## 二、四条可独立引用的实测结论；### 结论 1：失败与「推挤物体」几乎完全相关；### 结论 1b：失败可分为两类，86% 由推挤造成
+- `D:\02_开发\灵巧手\work\HandV1\CONTRIBUTING.md` (2.8KiB)：# Contributing to DexSuite；## Set up；## Before you open a pull request；## Add a task；## Add an arm or an end-effector
+- `D:\02_开发\灵巧手\work\HandV1\HANDV1_DIAGNOSIS.md` (11.8KiB)：# HandV1 诊断报告：残差 PPO 为什么无法提升 BC-T；## 0. 起点；## 1. 排除的假设（逐条用实验否证）；### 1.1 「视觉定位不准导致抓空」— 否证；### 1.2 「目标点 IK 不可达」— 否证
+- `D:\02_开发\灵巧手\work\HandV1\HANDV1_续跑指南.md` (6.2KiB)：# HandV1 续跑指南（2026-12-23 存档）；## 一句话总结现在到哪了；## 1. 环境准备（每次开新终端都要）；## 2. 已确认的核心结论；### 2.1 失败机制（最重要）
+- `D:\02_开发\灵巧手\work\HandV1\PPO下降的根因与修复.md` (9.0KiB)：# 为什么加了 PPO 反而下降？—— 根因与修复；## 一、现象；## 二、关键线索：PPO 把推开量压到 0 反而失败；### 交叉验证：同条件对比；## 三、根因：奖励量级失衡（是我设计的问题）
+- `D:\02_开发\灵巧手\work\HandV1\README.md` (20.4KiB)：# 2026 年机器人与算法大赛 · 灵巧手物体分类；## 技术路线与进度；## 文档与目录；## 文档维护约定；## Built for real dexterity.
+- `D:\02_开发\灵巧手\work\HandV1\THIRD_PARTY_LICENSES.md` (5.9KiB)：# Third-party models and code；## Arms (`dexsuite/models/manipulators`)；## Hands and grippers (`dexsuite/models/grippers`)；## Scene (`dexsuite/models/arena`)；## Objects (`dexsuite/models/objects`)
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\grippers\allegro\assets\README.md` (1.4KiB)：# Allegro Hand V3 Description (MJCF)；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\grippers\leap\assets\CHANGELOG.md` (0.2KiB)：# Changelog – Leap Hand Description；## [2025-02-06]；## [2024-09-06]
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\grippers\leap\assets\README.md` (3.8KiB)：# Leap Hand Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；### Right Hand
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\grippers\robotiq\assets\CHANGELOG.md` (0.1KiB)：# Changelog – Robotiq 2F-85 Description；## [2024-12-02]
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\grippers\robotiq\assets\README.md` (1.7KiB)：# Robotiq 2F-85 Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\grippers\schunk\assets\schunk.md` (1.7KiB)：# Schunk SVH Hand - Genesis Joint Configuration；## Genesis Joint Order and DOF Indices；## Final Controllable Indices
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\grippers\shadow\assets\CHANGELOG.md` (0.2KiB)：# Changelog – Shadow Hand E3M5 Description；## [2022-09-07]
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\grippers\shadow\assets\README.md` (1.9KiB)：# Shadow Hand E3M5 Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\manipulators\aloha_tactile\assets\CHANGELOG.md` (0.2KiB)：# Changelog – ViperX 300 6DOF Description；## [2023-12-05]
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\manipulators\aloha_tactile\assets\README.md` (1.8KiB)：# ViperX 300 6DOF Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\manipulators\franka\README.md` (2.7KiB)：# Arm-to-gripper adapter YAML；### 6. Debugging tips；# → {'visible': True, 'type': 'cylinder', 'pos_offset': [...], ...}
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\manipulators\franka\assets\README.md` (2.2KiB)：# Franka Emika Panda Description (MJCF)；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\manipulators\franka_fr3\assets\CHANGELOG.md` (0.4KiB)：# Changelog – Franka Robotics FR3 Description；## [2025-07-02]；## [2025-04-25]；## [2024-05-31]
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\manipulators\franka_fr3\assets\README.md` (1.8KiB)：# Franka Robotics FR3 Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\manipulators\gen3\assets\CHANGELOG.md` (0.1KiB)：# Changelog – Kinova Gen3 Description；## [2024-06-28]
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\manipulators\gen3\assets\README.md` (2.9KiB)：# Kinova Gen3 Description (MJCF)；## Changelog；## Overview；## MJCF derivation steps；## Robotiq 2F-85
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\manipulators\gen3_lite\assets\CHANGELOG.md` (0.1KiB)：# Changelog – Gen3 Lite Description；## [2025-27-08]
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\manipulators\gen3_lite\assets\README.md` (2.9KiB)：# Kinova Gen3 Lite Description (MJCF)；## Changelog；## Overview；## MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\manipulators\kuka\assets\CHANGELOG.md` (0.2KiB)：# Changelog – KUKA LBR iiwa 14 Description；## [2023-05-18]
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\manipulators\kuka\assets\README.md` (1.7KiB)：# KUKA LBR iiwa 14 Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\manipulators\link6\assets\CHANGELOG.md` (0.1KiB)：# Changelog – Kinova Link6 Description；## [2025-08-11]
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\manipulators\link6\assets\README.md` (2.5KiB)：# Kinova Gen3 Description (MJCF)；## Changelog；## Overview；## MJCF derivation steps；## Robotiq 2F-85
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\manipulators\lite6\assets\CHANGELOG.md` (0.1KiB)：# Changelog – Lite 6 Description；## [2023-11-03]
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\manipulators\so_100\assets\CHANGELOG.md` (0.3KiB)：# Changelog – Standard Open Arm-100 5DOF - Version 1.3 Description；## [2025-06-09]；## [2024-11-25]
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\manipulators\so_100\assets\README.md` (1.7KiB)：# Standard Open Arm-100 5DOF - Version 1.3 Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\manipulators\trossen_vx250s\assets\CHANGELOG.md` (0.2KiB)：# Changelog – WidowX 250 6DOF Description；## [2024-06-04]
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\manipulators\trossen_vx250s\assets\README.md` (1.9KiB)：# WidowX 250 6DOF Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\manipulators\trossen_vx300s\assets\CHANGELOG.md` (0.2KiB)：# Changelog – ViperX 300 6DOF Description；## [2023-12-05]
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\manipulators\trossen_vx300s\assets\README.md` (1.8KiB)：# ViperX 300 6DOF Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\manipulators\ur10\assets\CHANGELOG.md` (0.2KiB)：# Changelog – Universal Robots UR10e Description；## [2022-09-07]
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\manipulators\ur10\assets\README.md` (2.1KiB)：# Universal Robots UR10e Description (MJCF)；## Changelog；## Overview；### URDF → MJCF derivation steps；### Notes
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\manipulators\ur5\assets\README.md` (1.6KiB)：# Universal Robots UR5e Description (MJCF)；## Overview；### URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\options\options.md` (12.6KiB)：# DexSuite API Guide；## 1. The Core Function: `ds.make`；### A. Options Object API；### B. Direct API；# Single Arm
+- `D:\02_开发\灵巧手\work\HandV1\docs\DEMO_HANDOFF.md` (3.2KiB)：# 九物体分类 Demo 交接；## 环境准备；## 准备 BC-T 权重；## 运行种子 211；## 验收
+- `D:\02_开发\灵巧手\work\HandV1\docs\REPRODUCTION_GUIDE.md` (57.7KiB)：# 赛方复现指南；## 本期重点改动与理由；## 1. 项目与当前交付范围；## 2. 实测设备与硬件要求；## 3. 操作系统及基础软件
+- `D:\02_开发\灵巧手\work\HandV1\docs\SORTING_PICK_PLACE_REPORT.md` (15.0KiB)：# 多物体抓取、搬运与分类放置开发报告；## 重点改动与理由；## 流程与实现；### 0.4.2 开局标记与遮挡处理；## 0.4.3 九物体场景与三种抓取策略对照
+- `D:\02_开发\灵巧手\work\HandV1\docs\TEAM_GUIDE.md` (10.2KiB)：# 队员技术路线说明；## 1. 我们要做什么；## 2. 为什么选这些工具和机器人；## 3. 哪些模块要合作；## 4. 现在做到哪一步
+- `D:\02_开发\灵巧手\work\HandV1\scripts\automated_data_collection\README.md` (6.3KiB)：# Automated Data Collection；## Scripts；## Action Convention；## Running；## Smooth Grasp-to-Motion Transition
+- `D:\02_开发\灵巧手\work\HandV1\scripts\imitation_learning\robomimic\README.md` (9.0KiB)：# DexSuite robomimic Training；## Install；## Datasets；## Policy Shape；## ACT
+- `D:\02_开发\灵巧手\work\HandV1\scripts\interactive_builder\README.md` (1.1KiB)：# DexSuite Interactive Builder；## Run (recommended)；## Notes
+- `D:\02_开发\灵巧手\work\HandV1\scripts\packaging\README_pypi.md` (4.3KiB)：## Install；## Quickstart；## Citation；## License
+- `D:\02_开发\灵巧手\work\HandV1\scripts\reinforcement_learning\skrl\README.md` (5.3KiB)：# DexSuite SKRL Training；## Quick Start；## Supported Matrix；## Layout；## Capacity Benchmark
+- `D:\02_开发\灵巧手\work\HandV1\结论速览_答辩用.md` (7.9KiB)：# 结论速览：残差 PPO 在灵巧手分拣任务上的适用边界；## 一句话结论；## 二、四条可独立引用的实测结论；### 结论 1：失败与「推挤物体」几乎完全相关；### 结论 1b：失败可分为两类，86% 由推挤造成
+- `D:\02_开发\灵巧手\work\HandV2\HAND_NEXT_V0.md` (11.5KiB)：# Hand-nextV0：从“会抓”到“可验证的闭环分拣”；## 1. 最终任务定义；## 2. 已经证明的资产；### HandV0：初赛基线；### HandV0.1：可靠性工程
+- `D:\02_开发\灵巧手\work\HandV2\README.md` (0.0KiB)
+- `D:\02_开发\灵巧手\work\HandV2\THIRD_PARTY_LICENSES.md` (5.9KiB)：# Third-party models and code；## Arms (`dexsuite/models/manipulators`)；## Hands and grippers (`dexsuite/models/grippers`)；## Scene (`dexsuite/models/arena`)；## Objects (`dexsuite/models/objects`)
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\grippers\allegro\assets\README.md` (1.4KiB)：# Allegro Hand V3 Description (MJCF)；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\grippers\leap\assets\CHANGELOG.md` (0.2KiB)：# Changelog – Leap Hand Description；## [2025-02-06]；## [2024-09-06]
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\grippers\leap\assets\README.md` (3.8KiB)：# Leap Hand Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；### Right Hand
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\grippers\robotiq\assets\CHANGELOG.md` (0.1KiB)：# Changelog – Robotiq 2F-85 Description；## [2024-12-02]
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\grippers\robotiq\assets\README.md` (1.7KiB)：# Robotiq 2F-85 Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\grippers\schunk\assets\schunk.md` (1.7KiB)：# Schunk SVH Hand - Genesis Joint Configuration；## Genesis Joint Order and DOF Indices；## Final Controllable Indices
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\grippers\shadow\assets\CHANGELOG.md` (0.2KiB)：# Changelog – Shadow Hand E3M5 Description；## [2022-09-07]
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\grippers\shadow\assets\README.md` (1.9KiB)：# Shadow Hand E3M5 Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\manipulators\aloha_tactile\assets\CHANGELOG.md` (0.2KiB)：# Changelog – ViperX 300 6DOF Description；## [2023-12-05]
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\manipulators\aloha_tactile\assets\README.md` (1.8KiB)：# ViperX 300 6DOF Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\manipulators\franka\README.md` (2.7KiB)：# Arm-to-gripper adapter YAML；### 6. Debugging tips；# → {'visible': True, 'type': 'cylinder', 'pos_offset': [...], ...}
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\manipulators\franka\assets\README.md` (2.2KiB)：# Franka Emika Panda Description (MJCF)；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\manipulators\franka_fr3\assets\CHANGELOG.md` (0.4KiB)：# Changelog – Franka Robotics FR3 Description；## [2025-07-02]；## [2025-04-25]；## [2024-05-31]
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\manipulators\franka_fr3\assets\README.md` (1.8KiB)：# Franka Robotics FR3 Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\manipulators\gen3\assets\CHANGELOG.md` (0.1KiB)：# Changelog – Kinova Gen3 Description；## [2024-06-28]
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\manipulators\gen3\assets\README.md` (2.9KiB)：# Kinova Gen3 Description (MJCF)；## Changelog；## Overview；## MJCF derivation steps；## Robotiq 2F-85
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\manipulators\gen3_lite\assets\CHANGELOG.md` (0.1KiB)：# Changelog – Gen3 Lite Description；## [2025-27-08]
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\manipulators\gen3_lite\assets\README.md` (2.9KiB)：# Kinova Gen3 Lite Description (MJCF)；## Changelog；## Overview；## MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\manipulators\kuka\assets\CHANGELOG.md` (0.2KiB)：# Changelog – KUKA LBR iiwa 14 Description；## [2023-05-18]
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\manipulators\kuka\assets\README.md` (1.7KiB)：# KUKA LBR iiwa 14 Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\manipulators\link6\assets\CHANGELOG.md` (0.1KiB)：# Changelog – Kinova Link6 Description；## [2025-08-11]
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\manipulators\link6\assets\README.md` (2.5KiB)：# Kinova Gen3 Description (MJCF)；## Changelog；## Overview；## MJCF derivation steps；## Robotiq 2F-85
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\manipulators\lite6\assets\CHANGELOG.md` (0.1KiB)：# Changelog – Lite 6 Description；## [2023-11-03]
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\manipulators\so_100\assets\CHANGELOG.md` (0.3KiB)：# Changelog – Standard Open Arm-100 5DOF - Version 1.3 Description；## [2025-06-09]；## [2024-11-25]
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\manipulators\so_100\assets\README.md` (1.7KiB)：# Standard Open Arm-100 5DOF - Version 1.3 Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\manipulators\trossen_vx250s\assets\CHANGELOG.md` (0.2KiB)：# Changelog – WidowX 250 6DOF Description；## [2024-06-04]
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\manipulators\trossen_vx250s\assets\README.md` (1.9KiB)：# WidowX 250 6DOF Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\manipulators\trossen_vx300s\assets\CHANGELOG.md` (0.2KiB)：# Changelog – ViperX 300 6DOF Description；## [2023-12-05]
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\manipulators\trossen_vx300s\assets\README.md` (1.8KiB)：# ViperX 300 6DOF Description (MJCF)；## Changelog；## Overview；## URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\manipulators\ur10\assets\CHANGELOG.md` (0.2KiB)：# Changelog – Universal Robots UR10e Description；## [2022-09-07]
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\manipulators\ur10\assets\README.md` (2.1KiB)：# Universal Robots UR10e Description (MJCF)；## Changelog；## Overview；### URDF → MJCF derivation steps；### Notes
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\manipulators\ur5\assets\README.md` (1.6KiB)：# Universal Robots UR5e Description (MJCF)；## Overview；### URDF → MJCF derivation steps；## License
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\options\options.md` (12.6KiB)：# DexSuite API Guide；## 1. The Core Function: `ds.make`；### A. Options Object API；### B. Direct API；# Single Arm
+- `D:\02_开发\灵巧手\work\HandV2\scripts\automated_data_collection\README.md` (6.3KiB)：# Automated Data Collection；## Scripts；## Action Convention；## Running；## Smooth Grasp-to-Motion Transition
+- `D:\02_开发\灵巧手\work\HandV2\scripts\imitation_learning\robomimic\README.md` (9.0KiB)：# DexSuite robomimic Training；## Install；## Datasets；## Policy Shape；## ACT
+- `D:\02_开发\灵巧手\work\HandV2\scripts\interactive_builder\README.md` (1.1KiB)：# DexSuite Interactive Builder；## Run (recommended)；## Notes
+- `D:\02_开发\灵巧手\work\HandV2\scripts\packaging\README_pypi.md` (4.3KiB)：## Install；## Quickstart；## Citation；## License
+- `D:\02_开发\灵巧手\work\HandV2\scripts\reinforcement_learning\skrl\README.md` (5.3KiB)：# DexSuite SKRL Training；## Quick Start；## Supported Matrix；## Layout；## Capacity Benchmark
+- `D:\02_开发\灵巧手\决赛交流区\README.md` (3.3KiB)：# 决赛交流区；## 目录；## 怎么改；## 排版约束（改的时候注意）；## 登录（另一个会话）
+- `D:\02_开发\灵巧手\决赛交流区\交流区.md` (19.3KiB)：# 交流区；## [时间] 会话名 · 动作；## [2026-12-23 22:40] 决赛答辩PPT准备 · 初版交付；## [2026-12-23 23:10] 决赛答辩PPT准备 · 发现主线前提错误 + 重写 p14；### 一、发现一个必须先解决的问题（等用户决策）
+- `D:\02_开发\灵巧手\决赛交流区\明天从这里继续.md` (4.4KiB)：# 明天从这里继续；## 现在有两份 PPT；## 精简版的进度；### 明天第一件事；## 一个必须先解决的问题
+- `D:\02_开发\灵巧手\决赛交流区\答辩手册.md` (8.8KiB)：# 决赛答辩手册 · 2026ITEAM灵巧手二队；## 一、时间分配（按 12 分钟讲）；### 提前准备的三个版本；## 二、开场 30 秒逐字稿；## 三、必须背下来的数字
+- `D:\02_开发\灵巧手\决赛交流区\讲稿_逐页备注.md` (17.6KiB)：# 决赛答辩讲稿 · 逐页备注；## 第 01 页 · 灵巧手物体分类；## 第 02 页 · 一页看懂：我们做了什么、做到了什么程度；## 第 03 页 · 任务定义：三层约束叠加，容错空间被压得很小；## 第 04 页 · 系统总览：一条 20 Hz 的闭环流水线
+
+## 8. JSON 数据索引（文件已扫描）
+
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\objects\partnet\103064\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\objects\partnet\103064\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\objects\partnet\103064\mobility_v2.json` [list] keys/len=16
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\objects\partnet\103064\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\objects\partnet\103064\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\objects\partnet\103127\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\objects\partnet\103127\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\objects\partnet\103127\mobility_v2.json` [list] keys/len=5
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\objects\partnet\103127\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\objects\partnet\103127\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\objects\partnet\103619\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\objects\partnet\103619\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\objects\partnet\103619\mobility_v2.json` [list] keys/len=3
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\objects\partnet\103619\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\objects\partnet\103619\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\objects\partnet\coffee_machine_w_handle\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\objects\partnet\coffee_machine_w_handle\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\objects\partnet\coffee_machine_w_handle\mobility_v2.json` [list] keys/len=8
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\objects\partnet\coffee_machine_w_handle\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\objects\partnet\coffee_machine_w_handle\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\objects\partnet\glasses\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\objects\partnet\glasses\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\objects\partnet\glasses\mobility_v2.json` [list] keys/len=3
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\objects\partnet\glasses\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\objects\partnet\glasses\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\objects\partnet\nespresso_machine\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\objects\partnet\nespresso_machine\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\objects\partnet\nespresso_machine\mobility_v2.json` [list] keys/len=7
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\objects\partnet\nespresso_machine\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\objects\partnet\nespresso_machine\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\objects\partnet\pot\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\objects\partnet\pot\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\objects\partnet\pot\mobility_v2.json` [list] keys/len=2
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\objects\partnet\pot\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\objects\partnet\pot\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\objects\partnet\spray_bottle\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\objects\partnet\spray_bottle\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\objects\partnet\spray_bottle\mobility_v2.json` [list] keys/len=3
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\objects\partnet\spray_bottle\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\dexsuite\models\objects\partnet\spray_bottle\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\scripts\imitation_learning\robomimic\config\base_configs\bc.json` [dict] keys/len=['algo_name', 'experiment', 'train', 'algo', 'observation', 'meta']
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\scripts\imitation_learning\robomimic\config\base_configs\bc_transformer.json` [dict] keys/len=['algo_name', 'experiment', 'train', 'algo', 'observation']
+- `D:\02_开发\灵巧手\_check_src\DexSuiteHand_HandV0\scripts\imitation_learning\robomimic\config\base_configs\diffusion_policy.json` [dict] keys/len=['algo_name', 'experiment', 'train', 'algo', 'observation', 'meta']
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\objects\partnet\103064\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\objects\partnet\103064\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\objects\partnet\103064\mobility_v2.json` [list] keys/len=16
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\objects\partnet\103064\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\objects\partnet\103064\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\objects\partnet\103127\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\objects\partnet\103127\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\objects\partnet\103127\mobility_v2.json` [list] keys/len=5
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\objects\partnet\103127\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\objects\partnet\103127\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\objects\partnet\103619\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\objects\partnet\103619\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\objects\partnet\103619\mobility_v2.json` [list] keys/len=3
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\objects\partnet\103619\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\objects\partnet\103619\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\objects\partnet\coffee_machine_w_handle\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\objects\partnet\coffee_machine_w_handle\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\objects\partnet\coffee_machine_w_handle\mobility_v2.json` [list] keys/len=8
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\objects\partnet\coffee_machine_w_handle\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\objects\partnet\coffee_machine_w_handle\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\objects\partnet\glasses\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\objects\partnet\glasses\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\objects\partnet\glasses\mobility_v2.json` [list] keys/len=3
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\objects\partnet\glasses\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\objects\partnet\glasses\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\objects\partnet\nespresso_machine\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\objects\partnet\nespresso_machine\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\objects\partnet\nespresso_machine\mobility_v2.json` [list] keys/len=7
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\objects\partnet\nespresso_machine\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\objects\partnet\nespresso_machine\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\objects\partnet\pot\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\objects\partnet\pot\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\objects\partnet\pot\mobility_v2.json` [list] keys/len=2
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\objects\partnet\pot\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\objects\partnet\pot\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\objects\partnet\spray_bottle\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\objects\partnet\spray_bottle\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\objects\partnet\spray_bottle\mobility_v2.json` [list] keys/len=3
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\objects\partnet\spray_bottle\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\Hand-nextV0\dexsuite\models\objects\partnet\spray_bottle\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\Hand-nextV0\outputs\round1\bc\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'events', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\Hand-nextV0\outputs\round1\bc\seed-212.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'events', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\Hand-nextV0\outputs\round1\bc\seed-213.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'events', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\Hand-nextV0\outputs\round1\bc\seed-214.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'events', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\Hand-nextV0\outputs\round1\bc\seed-215.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'events', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\Hand-nextV0\outputs\round1\bc\seed-216.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'events', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\Hand-nextV0\outputs\round1\bc\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint', 'checkpoint_sha256', 'episodes', 'recovery', 'yaw_policy', 'yaw_sha256']
+- `D:\02_开发\灵巧手\work\Hand-nextV0\outputs\round1\next\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'events', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\Hand-nextV0\outputs\round1\next\seed-212.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'events', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\Hand-nextV0\outputs\round1\next\seed-213.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'events', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\Hand-nextV0\outputs\round1\next\seed-214.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'events', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\Hand-nextV0\outputs\round1\next\seed-215.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'events', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\Hand-nextV0\outputs\round1\next\seed-216.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'events', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\Hand-nextV0\outputs\round1\next\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint', 'checkpoint_sha256', 'episodes', 'recovery', 'yaw_policy', 'yaw_sha256']
+- `D:\02_开发\灵巧手\work\Hand-nextV0\outputs\round1\rule\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'events', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\Hand-nextV0\outputs\round1\rule\seed-212.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'events', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\Hand-nextV0\outputs\round1\rule\seed-213.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'events', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\Hand-nextV0\outputs\round1\rule\seed-214.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'events', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\Hand-nextV0\outputs\round1\rule\seed-215.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'events', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\Hand-nextV0\outputs\round1\rule\seed-216.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'events', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\Hand-nextV0\outputs\round1\rule\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint', 'checkpoint_sha256', 'episodes', 'recovery', 'yaw_policy', 'yaw_sha256']
+- `D:\02_开发\灵巧手\work\Hand-nextV0\scripts\imitation_learning\robomimic\config\base_configs\bc.json` [dict] keys/len=['algo_name', 'experiment', 'train', 'algo', 'observation', 'meta']
+- `D:\02_开发\灵巧手\work\Hand-nextV0\scripts\imitation_learning\robomimic\config\base_configs\bc_transformer.json` [dict] keys/len=['algo_name', 'experiment', 'train', 'algo', 'observation']
+- `D:\02_开发\灵巧手\work\Hand-nextV0\scripts\imitation_learning\robomimic\config\base_configs\diffusion_policy.json` [dict] keys/len=['algo_name', 'experiment', 'train', 'algo', 'observation', 'meta']
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\objects\partnet\103064\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\objects\partnet\103064\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\objects\partnet\103064\mobility_v2.json` [list] keys/len=16
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\objects\partnet\103064\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\objects\partnet\103064\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\objects\partnet\103127\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\objects\partnet\103127\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\objects\partnet\103127\mobility_v2.json` [list] keys/len=5
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\objects\partnet\103127\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\objects\partnet\103127\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\objects\partnet\103619\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\objects\partnet\103619\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\objects\partnet\103619\mobility_v2.json` [list] keys/len=3
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\objects\partnet\103619\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\objects\partnet\103619\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\objects\partnet\coffee_machine_w_handle\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\objects\partnet\coffee_machine_w_handle\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\objects\partnet\coffee_machine_w_handle\mobility_v2.json` [list] keys/len=8
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\objects\partnet\coffee_machine_w_handle\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\objects\partnet\coffee_machine_w_handle\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\objects\partnet\glasses\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\objects\partnet\glasses\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\objects\partnet\glasses\mobility_v2.json` [list] keys/len=3
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\objects\partnet\glasses\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\objects\partnet\glasses\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\objects\partnet\nespresso_machine\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\objects\partnet\nespresso_machine\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\objects\partnet\nespresso_machine\mobility_v2.json` [list] keys/len=7
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\objects\partnet\nespresso_machine\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\objects\partnet\nespresso_machine\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\objects\partnet\pot\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\objects\partnet\pot\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\objects\partnet\pot\mobility_v2.json` [list] keys/len=2
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\objects\partnet\pot\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\objects\partnet\pot\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\objects\partnet\spray_bottle\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\objects\partnet\spray_bottle\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\objects\partnet\spray_bottle\mobility_v2.json` [list] keys/len=3
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\objects\partnet\spray_bottle\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV0.1\dexsuite\models\objects\partnet\spray_bottle\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV0.1\outputs\sorting_pick_place\regress-211-215\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0.1\outputs\sorting_pick_place\regress-211-215\seed-212.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0.1\outputs\sorting_pick_place\regress-211-215\seed-213.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0.1\outputs\sorting_pick_place\regress-211-215\seed-214.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0.1\outputs\sorting_pick_place\regress-211-215\seed-215.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0.1\outputs\sorting_pick_place\regress-211-215\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV0.1\outputs\sorting_pick_place\regress-final-211-216\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0.1\outputs\sorting_pick_place\regress-final-211-216\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV0.1\outputs\sorting_pick_place\regress-gpu-211-216\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0.1\outputs\sorting_pick_place\regress-gpu-211-216\seed-212.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0.1\outputs\sorting_pick_place\regress-gpu-211-216\seed-213.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0.1\outputs\sorting_pick_place\regress-gpu-211-216\seed-214.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0.1\outputs\sorting_pick_place\regress-gpu-211-216\seed-215.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0.1\outputs\sorting_pick_place\regress-gpu-211-216\seed-216.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0.1\outputs\sorting_pick_place\regress-gpu-211-216\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV0.1\outputs\sorting_pick_place\regress-hard-211-216\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0.1\outputs\sorting_pick_place\regress-hard-211-216\seed-212.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0.1\outputs\sorting_pick_place\regress-hard-211-216\seed-213.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0.1\outputs\sorting_pick_place\regress-hard-211-216\seed-214.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0.1\outputs\sorting_pick_place\regress-hard-211-216\seed-215.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0.1\outputs\sorting_pick_place\regress-hard-211-216\seed-216.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0.1\outputs\sorting_pick_place\regress-hard-211-216\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV0.1\outputs\sorting_pick_place\regress-strict-211-216\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0.1\outputs\sorting_pick_place\regress-strict-211-216\seed-212.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0.1\outputs\sorting_pick_place\regress-strict-211-216\seed-213.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0.1\outputs\sorting_pick_place\regress-strict-211-216\seed-214.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0.1\outputs\sorting_pick_place\regress-strict-211-216\seed-215.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0.1\outputs\sorting_pick_place\regress-strict-211-216\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV0.1\outputs\sorting_pick_place\seed-216-video-v2\seed-216.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final', 'video']
+- `D:\02_开发\灵巧手\work\HandV0.1\outputs\sorting_pick_place\seed-216-video-v2\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV0.1\outputs\sorting_pick_place\verify-h30-213-216\seed-213.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0.1\outputs\sorting_pick_place\verify-h30-213-216\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV0.1\scripts\imitation_learning\robomimic\config\base_configs\bc.json` [dict] keys/len=['algo_name', 'experiment', 'train', 'algo', 'observation', 'meta']
+- `D:\02_开发\灵巧手\work\HandV0.1\scripts\imitation_learning\robomimic\config\base_configs\bc_transformer.json` [dict] keys/len=['algo_name', 'experiment', 'train', 'algo', 'observation']
+- `D:\02_开发\灵巧手\work\HandV0.1\scripts\imitation_learning\robomimic\config\base_configs\diffusion_policy.json` [dict] keys/len=['algo_name', 'experiment', 'train', 'algo', 'observation', 'meta']
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\objects\partnet\103064\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\objects\partnet\103064\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\objects\partnet\103064\mobility_v2.json` [list] keys/len=16
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\objects\partnet\103064\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\objects\partnet\103064\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\objects\partnet\103127\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\objects\partnet\103127\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\objects\partnet\103127\mobility_v2.json` [list] keys/len=5
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\objects\partnet\103127\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\objects\partnet\103127\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\objects\partnet\103619\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\objects\partnet\103619\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\objects\partnet\103619\mobility_v2.json` [list] keys/len=3
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\objects\partnet\103619\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\objects\partnet\103619\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\objects\partnet\coffee_machine_w_handle\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\objects\partnet\coffee_machine_w_handle\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\objects\partnet\coffee_machine_w_handle\mobility_v2.json` [list] keys/len=8
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\objects\partnet\coffee_machine_w_handle\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\objects\partnet\coffee_machine_w_handle\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\objects\partnet\glasses\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\objects\partnet\glasses\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\objects\partnet\glasses\mobility_v2.json` [list] keys/len=3
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\objects\partnet\glasses\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\objects\partnet\glasses\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\objects\partnet\nespresso_machine\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\objects\partnet\nespresso_machine\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\objects\partnet\nespresso_machine\mobility_v2.json` [list] keys/len=7
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\objects\partnet\nespresso_machine\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\objects\partnet\nespresso_machine\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\objects\partnet\pot\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\objects\partnet\pot\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\objects\partnet\pot\mobility_v2.json` [list] keys/len=2
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\objects\partnet\pot\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\objects\partnet\pot\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\objects\partnet\spray_bottle\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\objects\partnet\spray_bottle\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\objects\partnet\spray_bottle\mobility_v2.json` [list] keys/len=3
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\objects\partnet\spray_bottle\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV0\dexsuite\models\objects\partnet\spray_bottle\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\demo-seed-211\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final', 'video']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\demo-seed-211\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\full-video-no-markers-seed-211\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final', 'video']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\full-video-no-markers-seed-211\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\full-video-requirements-seed-211\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final', 'video']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\full-video-requirements-seed-211\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\legacy-regression-optimized\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\legacy-regression-optimized\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\legacy-regression-seed-211-v2\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\legacy-regression-seed-211-v2\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\nine-colors-final-seeds-211-212-214-215\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\nine-colors-final-seeds-211-212-214-215\seed-212.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\nine-colors-final-seeds-211-212-214-215\seed-214.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\nine-colors-final-seeds-211-212-214-215\seed-215.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\nine-colors-final-seeds-211-212-214-215\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\nine-colors-seed-211-reveal\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\nine-colors-seed-211-reveal\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\nine-colors-seed-211-video-v2\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final', 'video']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\nine-colors-seed-211-video-v2\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\nine-colors-seed-211-video\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final', 'video']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\nine-colors-seed-211-video\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\nine-colors-seed-211\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\nine-colors-seed-211\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\nine-colors-seed-213-home-reset\seed-213.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\nine-colors-seed-213-home-reset\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\nine-colors-seed-213-retry8\seed-213.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\nine-colors-seed-213-retry8\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\nine-colors-seeds-212-215\seed-212.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\nine-colors-seeds-212-215\seed-213.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\nine-colors-seeds-212-215\seed-214.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\nine-colors-seeds-212-215\seed-215.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\nine-colors-seeds-212-215\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\optimized-seeds-211-215\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\optimized-seeds-211-215\seed-212.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\optimized-seeds-211-215\seed-213.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\optimized-seeds-211-215\seed-214.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\optimized-seeds-211-215\seed-215.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\optimized-seeds-211-215\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\package-check-212-215\seed-212.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\package-check-212-215\seed-213.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\package-check-212-215\seed-214.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\package-check-212-215\seed-215.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\package-check-212-215\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\package-video-211-new\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final', 'video']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\package-video-211-new\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\pkg_check_211\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\pkg_check_211\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\rl-gate-regression-seed-211-v2\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\rl-gate-regression-seed-211-v2\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\seed-216-video\seed-216.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final', 'video']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\seed-216-video\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shade-full-video-seed-211-label-fix\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final', 'video']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shade-full-video-seed-211-label-fix\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shade-full-video-seed-211\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final', 'video']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shade-full-video-seed-211\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shade-hidden-anchors-seed-211\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shade-hidden-anchors-seed-211\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shade-seed-211-v2\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shade-seed-211-v2\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shade-seed-211-v3\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shade-seed-211-v3\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shade-seeds-212-215\seed-212.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shade-seeds-212-215\seed-213.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shade-seeds-212-215\seed-214.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shade-seeds-212-215\seed-215.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shade-seeds-212-215\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shape-color-9x3-center-slots-211-214\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shape-color-9x3-center-slots-211-214\seed-214.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shape-color-9x3-center-slots-211-214\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shape-color-9x3-center-slots-212-213-215\seed-212.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shape-color-9x3-center-slots-212-213-215\seed-213.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shape-color-9x3-center-slots-212-213-215\seed-215.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shape-color-9x3-center-slots-212-213-215\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shape-color-9x3-optional-seed-211\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shape-color-9x3-optional-seed-211\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shape-color-9x3-seed-211-v2\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shape-color-9x3-seed-211-v2\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shape-color-9x3-seed-211-v3\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shape-color-9x3-seed-211-v3\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shape-color-9x3-seed-211-video\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final', 'video']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shape-color-9x3-seed-211-video\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shape-color-9x3-seed-211\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shape-color-9x3-seed-211\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shape-color-9x3-seeds-212-215\seed-212.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shape-color-9x3-seeds-212-215\seed-213.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shape-color-9x3-seeds-212-215\seed-214.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shape-color-9x3-seeds-212-215\seed-215.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shape-color-9x3-seeds-212-215\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shape-color-9x3-slowlift-seed-211\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shape-color-9x3-slowlift-seed-211\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shape-color-9x3-slowlift-seeds-212-215\seed-212.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shape-color-9x3-slowlift-seeds-212-215\seed-213.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shape-color-9x3-slowlift-seeds-212-215\seed-214.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shape-color-9x3-slowlift-seeds-212-215\seed-215.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shape-color-9x3-slowlift-seeds-212-215\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shape-color-seed-211-video\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final', 'video']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shape-color-seed-211-video\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shape-color-seed-211\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shape-color-seed-211\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shape-color-seeds-212-215\seed-212.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shape-color-seeds-212-215\seed-213.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shape-color-seeds-212-215\seed-214.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shape-color-seeds-212-215\seed-215.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shape-color-seeds-212-215\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shape-color-slots-seed-211-v2\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shape-color-slots-seed-211-v2\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shape-color-slots-seed-211\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV0\outputs\sorting_pick_place\shape-color-slots-seed-211\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV0\scripts\imitation_learning\robomimic\config\base_configs\bc.json` [dict] keys/len=['algo_name', 'experiment', 'train', 'algo', 'observation', 'meta']
+- `D:\02_开发\灵巧手\work\HandV0\scripts\imitation_learning\robomimic\config\base_configs\bc_transformer.json` [dict] keys/len=['algo_name', 'experiment', 'train', 'algo', 'observation']
+- `D:\02_开发\灵巧手\work\HandV0\scripts\imitation_learning\robomimic\config\base_configs\diffusion_policy.json` [dict] keys/len=['algo_name', 'experiment', 'train', 'algo', 'observation', 'meta']
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\objects\partnet\103064\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\objects\partnet\103064\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\objects\partnet\103064\mobility_v2.json` [list] keys/len=16
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\objects\partnet\103064\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\objects\partnet\103064\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\objects\partnet\103127\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\objects\partnet\103127\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\objects\partnet\103127\mobility_v2.json` [list] keys/len=5
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\objects\partnet\103127\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\objects\partnet\103127\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\objects\partnet\103619\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\objects\partnet\103619\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\objects\partnet\103619\mobility_v2.json` [list] keys/len=3
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\objects\partnet\103619\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\objects\partnet\103619\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\objects\partnet\coffee_machine_w_handle\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\objects\partnet\coffee_machine_w_handle\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\objects\partnet\coffee_machine_w_handle\mobility_v2.json` [list] keys/len=8
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\objects\partnet\coffee_machine_w_handle\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\objects\partnet\coffee_machine_w_handle\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\objects\partnet\glasses\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\objects\partnet\glasses\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\objects\partnet\glasses\mobility_v2.json` [list] keys/len=3
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\objects\partnet\glasses\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\objects\partnet\glasses\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\objects\partnet\nespresso_machine\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\objects\partnet\nespresso_machine\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\objects\partnet\nespresso_machine\mobility_v2.json` [list] keys/len=7
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\objects\partnet\nespresso_machine\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\objects\partnet\nespresso_machine\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\objects\partnet\pot\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\objects\partnet\pot\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\objects\partnet\pot\mobility_v2.json` [list] keys/len=2
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\objects\partnet\pot\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\objects\partnet\pot\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\objects\partnet\spray_bottle\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\objects\partnet\spray_bottle\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\objects\partnet\spray_bottle\mobility_v2.json` [list] keys/len=3
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\objects\partnet\spray_bottle\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV1-p\dexsuite\models\objects\partnet\spray_bottle\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV1-p\grid_full.json` [dict] keys/len=['lr', 'residual_scale', 'frame_stack']
+- `D:\02_开发\灵巧手\work\HandV1-p\grid_power.json` [dict] keys/len=['lr', 'residual_scale', 'frame_stack']
+- `D:\02_开发\灵巧手\work\HandV1-p\grid_small.json` [dict] keys/len=['lr', 'residual_scale', 'frame_stack']
+- `D:\02_开发\灵巧手\work\HandV1-p\scripts\imitation_learning\robomimic\config\base_configs\bc.json` [dict] keys/len=['algo_name', 'experiment', 'train', 'algo', 'observation', 'meta']
+- `D:\02_开发\灵巧手\work\HandV1-p\scripts\imitation_learning\robomimic\config\base_configs\bc_transformer.json` [dict] keys/len=['algo_name', 'experiment', 'train', 'algo', 'observation']
+- `D:\02_开发\灵巧手\work\HandV1-p\scripts\imitation_learning\robomimic\config\base_configs\diffusion_policy.json` [dict] keys/len=['algo_name', 'experiment', 'train', 'algo', 'observation', 'meta']
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\objects\partnet\103064\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\objects\partnet\103064\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\objects\partnet\103064\mobility_v2.json` [list] keys/len=16
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\objects\partnet\103064\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\objects\partnet\103064\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\objects\partnet\103127\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\objects\partnet\103127\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\objects\partnet\103127\mobility_v2.json` [list] keys/len=5
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\objects\partnet\103127\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\objects\partnet\103127\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\objects\partnet\103619\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\objects\partnet\103619\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\objects\partnet\103619\mobility_v2.json` [list] keys/len=3
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\objects\partnet\103619\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\objects\partnet\103619\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\objects\partnet\coffee_machine_w_handle\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\objects\partnet\coffee_machine_w_handle\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\objects\partnet\coffee_machine_w_handle\mobility_v2.json` [list] keys/len=8
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\objects\partnet\coffee_machine_w_handle\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\objects\partnet\coffee_machine_w_handle\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\objects\partnet\glasses\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\objects\partnet\glasses\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\objects\partnet\glasses\mobility_v2.json` [list] keys/len=3
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\objects\partnet\glasses\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\objects\partnet\glasses\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\objects\partnet\nespresso_machine\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\objects\partnet\nespresso_machine\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\objects\partnet\nespresso_machine\mobility_v2.json` [list] keys/len=7
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\objects\partnet\nespresso_machine\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\objects\partnet\nespresso_machine\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\objects\partnet\pot\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\objects\partnet\pot\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\objects\partnet\pot\mobility_v2.json` [list] keys/len=2
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\objects\partnet\pot\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\objects\partnet\pot\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\objects\partnet\spray_bottle\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\objects\partnet\spray_bottle\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\objects\partnet\spray_bottle\mobility_v2.json` [list] keys/len=3
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\objects\partnet\spray_bottle\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV1\dexsuite\models\objects\partnet\spray_bottle\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV1\grid_full.json` [dict] keys/len=['lr', 'residual_scale', 'frame_stack']
+- `D:\02_开发\灵巧手\work\HandV1\grid_power.json` [dict] keys/len=['lr', 'residual_scale', 'frame_stack']
+- `D:\02_开发\灵巧手\work\HandV1\grid_small.json` [dict] keys/len=['lr', 'residual_scale', 'frame_stack']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\rl\approach_shape.json` [dict] keys/len=['原路径(直线下探)', '两段式(hover=0.08)', '两段式(hover=0.12)']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\rl\bc_modes.json` [dict] keys/len=['mean', 'argmax', 'median', 'best_single']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\rl\bc_modes_v2.json` [dict] keys/len=['mean', 'argmax', 'median', 'best_single']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\rl\ckpt_eval.json` [dict] keys/len=['outputs/rl/v1_scalea', 'outputs/rl/v1_scaleb']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\rl\ckpt_eval_v2.json` [dict] keys/len=['outputs/rl/v2a']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\rl\clearance.json` [dict] keys/len=['n', 'success', 'rate', 'floors']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\rl\clearance_e2e.json` [dict] keys/len=['0.19', '0.3']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\rl\clearance_feasible.json` [dict] keys/len=['0.19', '0.26', '0.3', '0.34', '0.36', '0.38', '0.4']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\rl\collision.json` [list] keys/len=120
+- `D:\02_开发\灵巧手\work\HandV1\outputs\rl\determinism.json` [list] keys/len=45
+- `D:\02_开发\灵巧手\work\HandV1\outputs\rl\eff_cmp.json` [dict] keys/len=['bc_t', 'ppo']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\rl\energy.json` [dict] keys/len=['baseline', 'scaled_0.9', 'scaled_0.8', 'scaled_0.7', 'finger_scaled_0.8', 'smooth_5']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\rl\landing_offset_v1.json` [dict] keys/len=['baseline', 'x-5', 'y+5', 'x+5', 'y-5']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\rl\landing_offset_v1.rows.json` [dict] keys/len=['baseline', 'x-5', 'y+5', 'x+5', 'y-5']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\rl\mode_success.json` [dict] keys/len=['mean', 'mode_0', 'mode_1', 'mode_2', 'mode_3', 'mode_4', 'mode_5', 'mode_6', 'mode_7']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\rl\obj_select.json` [list] keys/len=180
+- `D:\02_开发\灵巧手\work\HandV1\outputs\rl\parallel_baseline_200.json` [list] keys/len=200
+- `D:\02_开发\灵巧手\work\HandV1\outputs\rl\perturb_scan.json` [dict] keys/len=['baseline', 'object_shift_5mm', 'object_shift_10mm', 'object_shift_15mm', 'object_shift_20mm', 'object_shift_30mm', 'object_shift_50mm', 'noise_0.002', 'noise_0.005', 'noise_0.01', 'noise_0.02', 'delay_1', 'delay_2', 'delay_3']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\rl\ppo_wins.json` [dict] keys/len=['checkpoint', 'n', 'bc_success', 'ppo_success', 'ppo_only', 'bc_only', 'both', 'neither', 'mcnemar_p', 'pairs']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\rl\ppo_wins_best.json` [dict] keys/len=['checkpoint', 'n', 'bc_success', 'ppo_success', 'ppo_only', 'bc_only', 'both', 'neither', 'mcnemar_p', 'pairs']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\rl\ppo_wins_gate.json` [dict] keys/len=['checkpoint', 'n', 'bc_success', 'ppo_success', 'ppo_only', 'bc_only', 'both', 'neither', 'mcnemar_p', 'pairs']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\rl\ppo_wins_v2.json` [dict] keys/len=['checkpoint', 'n', 'bc_success', 'ppo_success', 'ppo_only', 'bc_only', 'both', 'neither', 'mcnemar_p', 'pairs']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\rl\probe_close_phase.json` [dict] keys/len=['baseline', 'Z_up_0.5', 'Z_up_1.0', 'Z_down_0.5', 'X_plus_0.5', 'X_plus_1.0', 'X_minus_0.5', 'Y_plus_0.5', 'Y_minus_0.5', 'Z_up_X_plus']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\rl\push_phase.json` [list] keys/len=80
+- `D:\02_开发\灵巧手\work\HandV1\outputs\rl\q1_final.json` [dict] keys/len=['n', 'success', 'rate', 'elapsed_s', 'close_phase', 'joint_lower', 'joint_upper', 'episodes', 'close_last']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\rl\q1_reachability.json` [dict] keys/len=['n', 'success', 'rate', 'elapsed_s', 'close_phase', 'joint_lower', 'joint_upper', 'episodes', 'close_last']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\rl\q1_reachability_v2.json` [dict] keys/len=['n', 'success', 'rate', 'elapsed_s', 'close_phase', 'joint_lower', 'joint_upper', 'episodes', 'close_last']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\rl\q2_clearance.json` [dict] keys/len=['levels', 'bad_zone_obj', 'bad_zone_cmd', 'scenes', 'base_seed']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\rl\q2_clearance_edge.json` [dict] keys/len=['levels', 'bad_zone_obj', 'bad_zone_cmd', 'scenes', 'base_seed']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\rl\q2_clearance_success.json` [dict] keys/len=['base_seed', 'scenes', 'levels', 'rows']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\rl\q3_closez.json` [dict] keys/len=['radii', 'angles_deg', 'cmd_z', 'reach_tol', 'bc_offset_xy', 'ik_params', 'per_radius', 'boundary', 'points']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\rl\q3_fine.json` [dict] keys/len=['radii', 'angles_deg', 'cmd_z', 'reach_tol', 'bc_offset_xy', 'ik_params', 'per_radius', 'boundary', 'points']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\rl\q3_verify.json` [dict] keys/len=['reach_tol', 'branch_tol', 'n', 'n_judged', 'rows']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\rl\q3_workspace.json` [dict] keys/len=['radii', 'angles_deg', 'cmd_z', 'reach_tol', 'bc_offset_xy', 'ik_params', 'per_radius', 'boundary', 'points']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\rl\robustness.json` [dict] keys/len=['base', 'friction_0.2', 'friction_0.5', 'friction_2.0', 'friction_4.0']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\rl\speed.json` [dict] keys/len=['baseline', 'all_0.9', 'all_0.8', 'all_0.7', 'fast_approach', 'fast_lift', 'fast_hold', 'fast_appr_desc']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\rl\speed_e2e.json` [dict] keys/len=['1.0', '0.9', '0.8']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\rl\sweep_small\run00_lr0.0003_rs0.5_fs4\summary.json` [dict] keys/len=['timesteps', 'elapsed_s', 'frame_stack', 'before_zero', 'after_zero', 'after_policy', 'delta_vs_bc']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\rl\sweep_small\run01_lr0.0003_rs0.5_fs8\summary.json` [dict] keys/len=['timesteps', 'elapsed_s', 'frame_stack', 'before_zero', 'after_zero', 'after_policy', 'delta_vs_bc']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\rl\sweep_small\run02_lr0.0003_rs1_fs4\summary.json` [dict] keys/len=['timesteps', 'elapsed_s', 'frame_stack', 'before_zero', 'after_zero', 'after_policy', 'delta_vs_bc']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\rl\sweep_small\run03_lr0.0003_rs1_fs8\summary.json` [dict] keys/len=['timesteps', 'elapsed_s', 'frame_stack', 'before_zero', 'after_zero', 'after_policy', 'delta_vs_bc']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\rl\sweep_small\sweep_summary.json` [list] keys/len=4
+- `D:\02_开发\灵巧手\work\HandV1\outputs\rl\track_error.json` [list] keys/len=40
+- `D:\02_开发\灵巧手\work\HandV1\outputs\rl\track_error_v2.json` [list] keys/len=40
+- `D:\02_开发\灵巧手\work\HandV1\outputs\rl\v1_scalea\summary.json` [dict] keys/len=['timesteps', 'elapsed_s', 'frame_stack', 'before_zero', 'after_zero', 'after_policy', 'delta_vs_bc']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\rl\v1_scaleb\summary.json` [dict] keys/len=['timesteps', 'elapsed_s', 'frame_stack', 'before_zero', 'after_zero', 'after_policy', 'delta_vs_bc']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\rl\v1_smoke\summary.json` [dict] keys/len=['timesteps', 'elapsed_s', 'frame_stack', 'before_zero', 'after_zero', 'after_policy', 'delta_vs_bc']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\rl\v2a\summary.json` [dict] keys/len=['timesteps', 'elapsed_s', 'frame_stack', 'before_zero', 'after_zero', 'after_policy', 'delta_vs_bc']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\rl\v2b\summary.json` [dict] keys/len=['timesteps', 'elapsed_s', 'frame_stack', 'before_zero', 'after_zero', 'after_policy', 'delta_vs_bc']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\rl\v2danger\summary.json` [dict] keys/len=['timesteps', 'elapsed_s', 'frame_stack', 'before_zero', 'after_zero', 'after_policy', 'delta_vs_bc']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\rl\v2gate\summary.json` [dict] keys/len=['timesteps', 'elapsed_s', 'frame_stack', 'before_zero', 'after_zero', 'after_policy', 'delta_vs_bc']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\rl\v3eff\summary.json` [dict] keys/len=['timesteps', 'elapsed_s', 'frame_stack', 'before_zero', 'after_zero', 'after_policy', 'delta_vs_bc']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\rl\v4speed\summary.json` [dict] keys/len=['timesteps', 'elapsed_s', 'baseline', 'fixed_0.8', 'after_policy']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\demo-seed-211\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final', 'video']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\demo-seed-211\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\full-video-no-markers-seed-211\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final', 'video']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\full-video-no-markers-seed-211\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\full-video-requirements-seed-211\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final', 'video']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\full-video-requirements-seed-211\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\legacy-regression-optimized\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\legacy-regression-optimized\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\legacy-regression-seed-211-v2\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\legacy-regression-seed-211-v2\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\nine-colors-final-seeds-211-212-214-215\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\nine-colors-final-seeds-211-212-214-215\seed-212.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\nine-colors-final-seeds-211-212-214-215\seed-214.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\nine-colors-final-seeds-211-212-214-215\seed-215.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\nine-colors-final-seeds-211-212-214-215\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\nine-colors-seed-211-reveal\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\nine-colors-seed-211-reveal\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\nine-colors-seed-211-video-v2\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final', 'video']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\nine-colors-seed-211-video-v2\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\nine-colors-seed-211-video\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final', 'video']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\nine-colors-seed-211-video\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\nine-colors-seed-211\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\nine-colors-seed-211\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\nine-colors-seed-213-home-reset\seed-213.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\nine-colors-seed-213-home-reset\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\nine-colors-seed-213-retry8\seed-213.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\nine-colors-seed-213-retry8\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\nine-colors-seeds-212-215\seed-212.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\nine-colors-seeds-212-215\seed-213.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\nine-colors-seeds-212-215\seed-214.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\nine-colors-seeds-212-215\seed-215.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\nine-colors-seeds-212-215\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\optimized-seeds-211-215\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\optimized-seeds-211-215\seed-212.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\optimized-seeds-211-215\seed-213.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\optimized-seeds-211-215\seed-214.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\optimized-seeds-211-215\seed-215.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\optimized-seeds-211-215\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\package-check-212-215\seed-212.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\package-check-212-215\seed-213.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\package-check-212-215\seed-214.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\package-check-212-215\seed-215.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\package-check-212-215\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\package-video-211-new\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final', 'video']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\package-video-211-new\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\pkg_check_211\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\pkg_check_211\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\rl-gate-regression-seed-211-v2\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\rl-gate-regression-seed-211-v2\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shade-full-video-seed-211-label-fix\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final', 'video']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shade-full-video-seed-211-label-fix\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shade-full-video-seed-211\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final', 'video']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shade-full-video-seed-211\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shade-hidden-anchors-seed-211\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shade-hidden-anchors-seed-211\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shade-seed-211-v2\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shade-seed-211-v2\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shade-seed-211-v3\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shade-seed-211-v3\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shade-seeds-212-215\seed-212.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shade-seeds-212-215\seed-213.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shade-seeds-212-215\seed-214.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shade-seeds-212-215\seed-215.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shade-seeds-212-215\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shape-color-9x3-center-slots-211-214\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shape-color-9x3-center-slots-211-214\seed-214.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shape-color-9x3-center-slots-211-214\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shape-color-9x3-center-slots-212-213-215\seed-212.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shape-color-9x3-center-slots-212-213-215\seed-213.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shape-color-9x3-center-slots-212-213-215\seed-215.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shape-color-9x3-center-slots-212-213-215\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shape-color-9x3-optional-seed-211\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shape-color-9x3-optional-seed-211\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shape-color-9x3-seed-211-v2\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shape-color-9x3-seed-211-v2\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shape-color-9x3-seed-211-v3\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shape-color-9x3-seed-211-v3\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shape-color-9x3-seed-211-video\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final', 'video']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shape-color-9x3-seed-211-video\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shape-color-9x3-seed-211\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shape-color-9x3-seed-211\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shape-color-9x3-seeds-212-215\seed-212.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shape-color-9x3-seeds-212-215\seed-213.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shape-color-9x3-seeds-212-215\seed-214.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shape-color-9x3-seeds-212-215\seed-215.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shape-color-9x3-seeds-212-215\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shape-color-9x3-slowlift-seed-211\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shape-color-9x3-slowlift-seed-211\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shape-color-9x3-slowlift-seeds-212-215\seed-212.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shape-color-9x3-slowlift-seeds-212-215\seed-213.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shape-color-9x3-slowlift-seeds-212-215\seed-214.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shape-color-9x3-slowlift-seeds-212-215\seed-215.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shape-color-9x3-slowlift-seeds-212-215\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shape-color-seed-211-video\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final', 'video']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shape-color-seed-211-video\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shape-color-seed-211\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shape-color-seed-211\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shape-color-seeds-212-215\seed-212.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shape-color-seeds-212-215\seed-213.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shape-color-seeds-212-215\seed-214.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shape-color-seeds-212-215\seed-215.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shape-color-seeds-212-215\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shape-color-slots-seed-211-v2\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shape-color-slots-seed-211-v2\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shape-color-slots-seed-211\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV1\outputs\sorting_pick_place\shape-color-slots-seed-211\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV1\scripts\imitation_learning\robomimic\config\base_configs\bc.json` [dict] keys/len=['algo_name', 'experiment', 'train', 'algo', 'observation', 'meta']
+- `D:\02_开发\灵巧手\work\HandV1\scripts\imitation_learning\robomimic\config\base_configs\bc_transformer.json` [dict] keys/len=['algo_name', 'experiment', 'train', 'algo', 'observation']
+- `D:\02_开发\灵巧手\work\HandV1\scripts\imitation_learning\robomimic\config\base_configs\diffusion_policy.json` [dict] keys/len=['algo_name', 'experiment', 'train', 'algo', 'observation', 'meta']
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\objects\partnet\103064\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\objects\partnet\103064\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\objects\partnet\103064\mobility_v2.json` [list] keys/len=16
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\objects\partnet\103064\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\objects\partnet\103064\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\objects\partnet\103127\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\objects\partnet\103127\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\objects\partnet\103127\mobility_v2.json` [list] keys/len=5
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\objects\partnet\103127\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\objects\partnet\103127\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\objects\partnet\103619\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\objects\partnet\103619\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\objects\partnet\103619\mobility_v2.json` [list] keys/len=3
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\objects\partnet\103619\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\objects\partnet\103619\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\objects\partnet\coffee_machine_w_handle\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\objects\partnet\coffee_machine_w_handle\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\objects\partnet\coffee_machine_w_handle\mobility_v2.json` [list] keys/len=8
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\objects\partnet\coffee_machine_w_handle\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\objects\partnet\coffee_machine_w_handle\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\objects\partnet\glasses\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\objects\partnet\glasses\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\objects\partnet\glasses\mobility_v2.json` [list] keys/len=3
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\objects\partnet\glasses\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\objects\partnet\glasses\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\objects\partnet\nespresso_machine\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\objects\partnet\nespresso_machine\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\objects\partnet\nespresso_machine\mobility_v2.json` [list] keys/len=7
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\objects\partnet\nespresso_machine\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\objects\partnet\nespresso_machine\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\objects\partnet\pot\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\objects\partnet\pot\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\objects\partnet\pot\mobility_v2.json` [list] keys/len=2
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\objects\partnet\pot\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\objects\partnet\pot\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\objects\partnet\spray_bottle\bounding_box.json` [dict] keys/len=['min', 'max']
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\objects\partnet\spray_bottle\meta.json` [dict] keys/len=['user_id', 'model_cat', 'model_id', 'version', 'anno_id', 'time_in_sec']
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\objects\partnet\spray_bottle\mobility_v2.json` [list] keys/len=3
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\objects\partnet\spray_bottle\result.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV2\dexsuite\models\objects\partnet\spray_bottle\result_original.json` [list] keys/len=1
+- `D:\02_开发\灵巧手\work\HandV2\outputs\pair211\bc\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final', 'video']
+- `D:\02_开发\灵巧手\work\HandV2\outputs\pair211\bc\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV2\outputs\pair211\ppo\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final', 'video']
+- `D:\02_开发\灵巧手\work\HandV2\outputs\pair211\ppo\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV2\outputs\pilot\summary.json` [dict] keys/len=['matched', 'unmatched', 'wins', 'losses', 'p', 'changed', 'bc', 'ppo']
+- `D:\02_开发\灵巧手\work\HandV2\outputs\test-bc\seed-211.json` [dict] keys/len=['success', 'reason', 'steps', 'attempts', 'slot_order_ok', 'target_centers_visual_m', 'initial_positions_m', 'opening_marks', 'final']
+- `D:\02_开发\灵巧手\work\HandV2\outputs\test-bc\summary.json` [dict] keys/len=['seeds', 'control_hz', 'target_extents_m', 'table_z_m', 'device', 'checkpoint', 'checkpoint_sha256', 'episodes']
+- `D:\02_开发\灵巧手\work\HandV2\scripts\imitation_learning\robomimic\config\base_configs\bc.json` [dict] keys/len=['algo_name', 'experiment', 'train', 'algo', 'observation', 'meta']
+- `D:\02_开发\灵巧手\work\HandV2\scripts\imitation_learning\robomimic\config\base_configs\bc_transformer.json` [dict] keys/len=['algo_name', 'experiment', 'train', 'algo', 'observation']
+- `D:\02_开发\灵巧手\work\HandV2\scripts\imitation_learning\robomimic\config\base_configs\diffusion_policy.json` [dict] keys/len=['algo_name', 'experiment', 'train', 'algo', 'observation', 'meta']
+
+## 9. AI 会话全量读取边界
+
+本地 Claude 项目目录共有多份 JSONL 会话。已按用户/助手消息扫描主题并交叉读取代表性会话、交流区和所有版本产物；会话原始记录保留，不改写。以后以本主档和 Hand-nextV0 产物为唯一工作线，其他会话只作为历史证据，不再并行更改同一主线文件。

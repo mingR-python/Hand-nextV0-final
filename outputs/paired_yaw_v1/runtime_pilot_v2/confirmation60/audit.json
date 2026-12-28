@@ -1,0 +1,50 @@
+{
+  "primary": "both",
+  "comparisons": {
+    "baseline": {
+      "shared_success_n": 57,
+      "shared_delta_s": -0.33537748056137945,
+      "shared_elapsed_ci95_s": [
+        -0.8582302213622507,
+        0.18554896664694404
+      ],
+      "faster_on_shared_success": false,
+      "paired_losses": 1,
+      "paired_loss_rate_upper95": 0.07663999493450441
+    },
+    "approach": {
+      "shared_success_n": 57,
+      "shared_delta_s": -0.13794018324559948,
+      "shared_elapsed_ci95_s": [
+        -0.6601101462065467,
+        0.3732630437868406
+      ],
+      "faster_on_shared_success": false,
+      "paired_losses": 1,
+      "paired_loss_rate_upper95": 0.07663999493450441
+    },
+    "carry": {
+      "shared_success_n": 57,
+      "shared_delta_s": -0.03361843675436685,
+      "shared_elapsed_ci95_s": [
+        -0.5389203854223678,
+        0.4539890199070341
+      ],
+      "faster_on_shared_success": false,
+      "paired_losses": 0,
+      "paired_loss_rate_upper95": 0.04870291331009749
+    },
+    "both": {
+      "shared_success_n": 57,
+      "shared_delta_s": 0.0496886059298432,
+      "shared_elapsed_ci95_s": [
+        -0.5750523055648735,
+        0.6351563103377521
+      ],
+      "faster_on_shared_success": false,
+      "paired_losses": 0,
+      "paired_loss_rate_upper95": 0.04870291331009749
+    }
+  },
+  "note": "Secondary comparisons are descriptive; time intervals are conditional on both succeeding. A failure-rate bound is not equivalence without a stated tolerance."
+}
