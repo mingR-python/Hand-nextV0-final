@@ -1,0 +1,84 @@
+{
+  "seeds": [
+    211,
+    212,
+    213
+  ],
+  "control_hz": 20,
+  "target_extents_m": [
+    0.065,
+    0.125
+  ],
+  "table_z_m": -0.005999984219670296,
+  "device": "cpu",
+  "checkpoint": "outputs/sorting_grasps/bc-t-act-comparison-0.3.8/train/bc-t.pt",
+  "checkpoint_sha256": "11f982720dd8dc714fe4f69e0698f5de8c2cc63738f39a2049b619ff88c834d6",
+  "episodes": [
+    {
+      "seed": 211,
+      "success": true,
+      "steps": 4162,
+      "reason": null,
+      "placements": 9,
+      "placements_by_class": [
+        3,
+        3,
+        3
+      ],
+      "attempts": 10,
+      "grasped_objects": 9,
+      "opening_objects": 9,
+      "opening_targets": 9,
+      "opening_layout_samples": 5,
+      "layout_seed": 1621864651,
+      "cached_attempts": 0
+    },
+    {
+      "seed": 212,
+      "success": true,
+      "steps": 3700,
+      "reason": null,
+      "placements": 9,
+      "placements_by_class": [
+        3,
+        3,
+        3
+      ],
+      "attempts": 9,
+      "grasped_objects": 9,
+      "opening_objects": 9,
+      "opening_targets": 9,
+      "opening_layout_samples": 3,
+      "layout_seed": 2459108898,
+      "cached_attempts": 0
+    },
+    {
+      "seed": 213,
+      "success": true,
+      "steps": 3784,
+      "reason": null,
+      "placements": 9,
+      "placements_by_class": [
+        3,
+        3,
+        3
+      ],
+      "attempts": 9,
+      "grasped_objects": 9,
+      "opening_objects": 9,
+      "opening_targets": 9,
+      "opening_layout_samples": 2,
+      "layout_seed": 747868232,
+      "cached_attempts": 2
+    }
+  ],
+  "recovery": false,
+  "fixed_yaw": null,
+  "yaw_policy": "bc",
+  "recovery_identity": false,
+  "recovery_appearance": false,
+  "yaw_sha256": null,
+  "yaw_device": null,
+  "sim_device": "cpu",
+  "layout_seeds": {}
+}

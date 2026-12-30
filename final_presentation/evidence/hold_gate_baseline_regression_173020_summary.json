@@ -1,0 +1,71 @@
+{
+  "checkpoint_sha256": "11f982720dd8dc714fe4f69e0698f5de8c2cc63738f39a2049b619ff88c834d6",
+  "rows": [
+    {
+      "seed": 211,
+      "repeat": 0,
+      "mode": "baseline",
+      "success": true,
+      "slot_order_ok": true,
+      "steps": 4162,
+      "placed": 9,
+      "attempts": 10,
+      "guard_hits": 0
+    },
+    {
+      "seed": 211,
+      "repeat": 0,
+      "mode": "guard",
+      "success": true,
+      "slot_order_ok": true,
+      "steps": 4089,
+      "placed": 9,
+      "attempts": 10,
+      "guard_hits": 1
+    },
+    {
+      "seed": 212,
+      "repeat": 0,
+      "mode": "guard",
+      "success": true,
+      "slot_order_ok": true,
+      "steps": 3700,
+      "placed": 9,
+      "attempts": 9,
+      "guard_hits": 0
+    },
+    {
+      "seed": 212,
+      "repeat": 0,
+      "mode": "baseline",
+      "success": true,
+      "slot_order_ok": true,
+      "steps": 3700,
+      "placed": 9,
+      "attempts": 9,
+      "guard_hits": 0
+    },
+    {
+      "seed": 213,
+      "repeat": 0,
+      "mode": "baseline",
+      "success": true,
+      "slot_order_ok": true,
+      "steps": 3784,
+      "placed": 9,
+      "attempts": 9,
+      "guard_hits": 0
+    },
+    {
+      "seed": 213,
+      "repeat": 0,
+      "mode": "guard",
+      "success": true,
+      "slot_order_ok": true,
+      "steps": 3784,
+      "placed": 9,
+      "attempts": 9,
+      "guard_hits": 0
+    }
+  ]
+}
