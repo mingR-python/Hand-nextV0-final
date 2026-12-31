@@ -1,0 +1,308 @@
+{
+  "count": 43,
+  "total_bytes": 670963,
+  "warning": "Files include baseline and intermediate/experimental checkpoints. Presence is archival only and does not imply a checkpoint is approved as the final policy.",
+  "checkpoints": [
+    {
+      "source": "outputs/paired_yaw_v1/adaptive_carry_v3/actor_12.pt",
+      "package_path": "final_presentation/checkpoints/outputs/paired_yaw_v1/adaptive_carry_v3/actor_12.pt",
+      "bytes": 5799,
+      "sha256": "a76cab04d7ae29edbe32d99d2a54a7d4b37797078ad08a55862e934269134bb3",
+      "category": "PPO/experimental checkpoint"
+    },
+    {
+      "source": "outputs/paired_yaw_v1/adaptive_carry_v3/actor_16.pt",
+      "package_path": "final_presentation/checkpoints/outputs/paired_yaw_v1/adaptive_carry_v3/actor_16.pt",
+      "bytes": 5799,
+      "sha256": "1e7e670ad2eed513a9dd0fb48befc9ca10c133d7a5230fa90291eed5bd0a2c0e",
+      "category": "PPO/experimental checkpoint"
+    },
+    {
+      "source": "outputs/paired_yaw_v1/adaptive_carry_v3/actor_20.pt",
+      "package_path": "final_presentation/checkpoints/outputs/paired_yaw_v1/adaptive_carry_v3/actor_20.pt",
+      "bytes": 5799,
+      "sha256": "1dd926e7aee3ad8772023310cce844ce2c150f16819a277a3f8104fa7dfecb72",
+      "category": "PPO/experimental checkpoint"
+    },
+    {
+      "source": "outputs/paired_yaw_v1/adaptive_carry_v3/actor_24.pt",
+      "package_path": "final_presentation/checkpoints/outputs/paired_yaw_v1/adaptive_carry_v3/actor_24.pt",
+      "bytes": 5799,
+      "sha256": "77ed7a47ddbc504f39088755ac23838e6a723adfbed042fb927690a3c2866106",
+      "category": "PPO/experimental checkpoint"
+    },
+    {
+      "source": "outputs/paired_yaw_v1/adaptive_carry_v3/actor_28.pt",
+      "package_path": "final_presentation/checkpoints/outputs/paired_yaw_v1/adaptive_carry_v3/actor_28.pt",
+      "bytes": 5799,
+      "sha256": "a86f49ab4e1cdfe255fe8253d43e115a7e3e7adb84680666ca2361a454372d1d",
+      "category": "PPO/experimental checkpoint"
+    },
+    {
+      "source": "outputs/paired_yaw_v1/adaptive_carry_v3/actor_32.pt",
+      "package_path": "final_presentation/checkpoints/outputs/paired_yaw_v1/adaptive_carry_v3/actor_32.pt",
+      "bytes": 5799,
+      "sha256": "0e2082808b885f69de2724abd1ecbec234bf25765e72be7cc1b316e789c3f521",
+      "category": "PPO/experimental checkpoint"
+    },
+    {
+      "source": "outputs/paired_yaw_v1/adaptive_carry_v3/actor_36.pt",
+      "package_path": "final_presentation/checkpoints/outputs/paired_yaw_v1/adaptive_carry_v3/actor_36.pt",
+      "bytes": 5799,
+      "sha256": "b8241f31926f19ccfd5d5255e06306746525b9520b55b21024cd0a3669132d5d",
+      "category": "PPO/experimental checkpoint"
+    },
+    {
+      "source": "outputs/paired_yaw_v1/adaptive_carry_v3/actor_4.pt",
+      "package_path": "final_presentation/checkpoints/outputs/paired_yaw_v1/adaptive_carry_v3/actor_4.pt",
+      "bytes": 5597,
+      "sha256": "78b0fe3aea2678de6178a4e98e2b0dd724601eaa4d51108a8ba10d8d4ea11457",
+      "category": "PPO/experimental checkpoint"
+    },
+    {
+      "source": "outputs/paired_yaw_v1/adaptive_carry_v3/actor_40.pt",
+      "package_path": "final_presentation/checkpoints/outputs/paired_yaw_v1/adaptive_carry_v3/actor_40.pt",
+      "bytes": 5799,
+      "sha256": "28ad50b27ac22bc455d3e88aa35bd30225b2c54bd98faa4944b972606727ed99",
+      "category": "PPO/experimental checkpoint"
+    },
+    {
+      "source": "outputs/paired_yaw_v1/adaptive_carry_v3/actor_44.pt",
+      "package_path": "final_presentation/checkpoints/outputs/paired_yaw_v1/adaptive_carry_v3/actor_44.pt",
+      "bytes": 5799,
+      "sha256": "ed038bd260101c531a06f16b959b2ccf610925040c756bc0ea603668d2db0153",
+      "category": "PPO/experimental checkpoint"
+    },
+    {
+      "source": "outputs/paired_yaw_v1/adaptive_carry_v3/actor_48.pt",
+      "package_path": "final_presentation/checkpoints/outputs/paired_yaw_v1/adaptive_carry_v3/actor_48.pt",
+      "bytes": 5799,
+      "sha256": "9be84e531d2150f3b758e8529302682c18d2139eac90e1449a0d33013db8571e",
+      "category": "PPO/experimental checkpoint"
+    },
+    {
+      "source": "outputs/paired_yaw_v1/adaptive_carry_v3/actor_52.pt",
+      "package_path": "final_presentation/checkpoints/outputs/paired_yaw_v1/adaptive_carry_v3/actor_52.pt",
+      "bytes": 5799,
+      "sha256": "ae8f913869eec2a9fb45a4c445d9ce91ddbc2aa9ae7e91ab0706af4ed6a932b1",
+      "category": "PPO/experimental checkpoint"
+    },
+    {
+      "source": "outputs/paired_yaw_v1/adaptive_carry_v3/actor_56.pt",
+      "package_path": "final_presentation/checkpoints/outputs/paired_yaw_v1/adaptive_carry_v3/actor_56.pt",
+      "bytes": 5799,
+      "sha256": "3baa1246ad3eb23d0e52cfd5be20a171ab55dd755aa9610786e09f12f5aaf5bf",
+      "category": "PPO/experimental checkpoint"
+    },
+    {
+      "source": "outputs/paired_yaw_v1/adaptive_carry_v3/actor_60.pt",
+      "package_path": "final_presentation/checkpoints/outputs/paired_yaw_v1/adaptive_carry_v3/actor_60.pt",
+      "bytes": 5799,
+      "sha256": "900f8ef20c3cf692f7034bbdb7d5d7b240b7503fed2d3e5d95e28e025baf3914",
+      "category": "PPO/experimental checkpoint"
+    },
+    {
+      "source": "outputs/paired_yaw_v1/adaptive_carry_v3/actor_64.pt",
+      "package_path": "final_presentation/checkpoints/outputs/paired_yaw_v1/adaptive_carry_v3/actor_64.pt",
+      "bytes": 5799,
+      "sha256": "3faf41597e883a6fa688d22ed7ef6b9c809e5501dad1c8aa13ecbb7fd1b93675",
+      "category": "PPO/experimental checkpoint"
+    },
+    {
+      "source": "outputs/paired_yaw_v1/adaptive_carry_v3/actor_8.pt",
+      "package_path": "final_presentation/checkpoints/outputs/paired_yaw_v1/adaptive_carry_v3/actor_8.pt",
+      "bytes": 5597,
+      "sha256": "509d35d6db7ac561d7fd6828a80ce82e3f932475051fc2b533830895f6b58a47",
+      "category": "PPO/experimental checkpoint"
+    },
+    {
+      "source": "outputs/paired_yaw_v1/model/actor.pt",
+      "package_path": "final_presentation/checkpoints/outputs/paired_yaw_v1/model/actor.pt",
+      "bytes": 3593,
+      "sha256": "66a0242ca6941ff5bd6ef8883d2b9f3a9841751ae0528489185a9ea13a251caa",
+      "category": "PPO/experimental checkpoint"
+    },
+    {
+      "source": "outputs/paired_yaw_v1/runtime_pilot_v2/runtime_1.pt",
+      "package_path": "final_presentation/checkpoints/outputs/paired_yaw_v1/runtime_pilot_v2/runtime_1.pt",
+      "bytes": 4337,
+      "sha256": "c61c8c56c0ad7a975835a99696e16b946c607f5aa09bfff20aeae0da39c4eea3",
+      "category": "PPO/experimental checkpoint"
+    },
+    {
+      "source": "outputs/paired_yaw_v1/runtime_pilot_v2/runtime_2.pt",
+      "package_path": "final_presentation/checkpoints/outputs/paired_yaw_v1/runtime_pilot_v2/runtime_2.pt",
+      "bytes": 4337,
+      "sha256": "ceb36276f263febe2913f027f92f34a91b178519d0e4c415759455bd4f530d73",
+      "category": "PPO/experimental checkpoint"
+    },
+    {
+      "source": "outputs/paired_yaw_v1/runtime_pilot_v2/runtime_3.pt",
+      "package_path": "final_presentation/checkpoints/outputs/paired_yaw_v1/runtime_pilot_v2/runtime_3.pt",
+      "bytes": 4337,
+      "sha256": "47295aa3896dca9d07e9a076d0e82787b79933545f5d867aaec9f41500553769",
+      "category": "PPO/experimental checkpoint"
+    },
+    {
+      "source": "outputs/paired_yaw_v1/runtime_pilot_v2/runtime_4.pt",
+      "package_path": "final_presentation/checkpoints/outputs/paired_yaw_v1/runtime_pilot_v2/runtime_4.pt",
+      "bytes": 4337,
+      "sha256": "3bb277c615e262ae10cfbcb424208486a971003f5bed3b8a2d8a130190826d91",
+      "category": "PPO/experimental checkpoint"
+    },
+    {
+      "source": "outputs/paired_yaw_v1/runtime_pilot_v2/runtime_5.pt",
+      "package_path": "final_presentation/checkpoints/outputs/paired_yaw_v1/runtime_pilot_v2/runtime_5.pt",
+      "bytes": 4337,
+      "sha256": "cbe2329abb631b4dc0edd35b4e53340d28f5b9e02c91e792b6d7a580907bcff2",
+      "category": "PPO/experimental checkpoint"
+    },
+    {
+      "source": "outputs/paired_yaw_v1/runtime_pilot_v2/runtime_6.pt",
+      "package_path": "final_presentation/checkpoints/outputs/paired_yaw_v1/runtime_pilot_v2/runtime_6.pt",
+      "bytes": 4337,
+      "sha256": "8946af5bb8909701f1e3346ed2831c6321d587d6560c9be962df47d451e9556f",
+      "category": "PPO/experimental checkpoint"
+    },
+    {
+      "source": "outputs/paired_yaw_v1/tempo_energy_ppo_v1/tempo_energy_1.pt",
+      "package_path": "final_presentation/checkpoints/outputs/paired_yaw_v1/tempo_energy_ppo_v1/tempo_energy_1.pt",
+      "bytes": 4451,
+      "sha256": "4e78906ff4a594c6b54e96a08895fe5439cdc3092cb742e339101e82f833f7d4",
+      "category": "PPO/experimental checkpoint"
+    },
+    {
+      "source": "outputs/paired_yaw_v1/tempo_energy_ppo_v1/tempo_energy_10.pt",
+      "package_path": "final_presentation/checkpoints/outputs/paired_yaw_v1/tempo_energy_ppo_v1/tempo_energy_10.pt",
+      "bytes": 4461,
+      "sha256": "30de879ddbf0e1f47cd2b2ccaa8e6d0d0af42b2ac782c7199c8458a812fca120",
+      "category": "PPO/experimental checkpoint"
+    },
+    {
+      "source": "outputs/paired_yaw_v1/tempo_energy_ppo_v1/tempo_energy_11.pt",
+      "package_path": "final_presentation/checkpoints/outputs/paired_yaw_v1/tempo_energy_ppo_v1/tempo_energy_11.pt",
+      "bytes": 4461,
+      "sha256": "dfa940c06c61110f33d30acf97f16169c4e49c4559ba5457ec876dd84b98c279",
+      "category": "PPO/experimental checkpoint"
+    },
+    {
+      "source": "outputs/paired_yaw_v1/tempo_energy_ppo_v1/tempo_energy_12.pt",
+      "package_path": "final_presentation/checkpoints/outputs/paired_yaw_v1/tempo_energy_ppo_v1/tempo_energy_12.pt",
+      "bytes": 4461,
+      "sha256": "b502dbce33f0e736c41ca9a50ce7bb10a5abfe799fdc57a43f59d2c097556d37",
+      "category": "PPO/experimental checkpoint"
+    },
+    {
+      "source": "outputs/paired_yaw_v1/tempo_energy_ppo_v1/tempo_energy_2.pt",
+      "package_path": "final_presentation/checkpoints/outputs/paired_yaw_v1/tempo_energy_ppo_v1/tempo_energy_2.pt",
+      "bytes": 4451,
+      "sha256": "4c972c70a86b18e18dd279f6112a8041d982f5f63a1c38ccd4fdf4586e5d3ab4",
+      "category": "PPO/experimental checkpoint"
+    },
+    {
+      "source": "outputs/paired_yaw_v1/tempo_energy_ppo_v1/tempo_energy_3.pt",
+      "package_path": "final_presentation/checkpoints/outputs/paired_yaw_v1/tempo_energy_ppo_v1/tempo_energy_3.pt",
+      "bytes": 4451,
+      "sha256": "e74de1fa95b8c71343b34ac9c4442bb96a0988e3e566d5a39ac0a1e320494814",
+      "category": "PPO/experimental checkpoint"
+    },
+    {
+      "source": "outputs/paired_yaw_v1/tempo_energy_ppo_v1/tempo_energy_4.pt",
+      "package_path": "final_presentation/checkpoints/outputs/paired_yaw_v1/tempo_energy_ppo_v1/tempo_energy_4.pt",
+      "bytes": 4451,
+      "sha256": "b3a736ea4eef5447e32636cfe9a954390620f1ee60153213a6a008fb661b992c",
+      "category": "PPO/experimental checkpoint"
+    },
+    {
+      "source": "outputs/paired_yaw_v1/tempo_energy_ppo_v1/tempo_energy_5.pt",
+      "package_path": "final_presentation/checkpoints/outputs/paired_yaw_v1/tempo_energy_ppo_v1/tempo_energy_5.pt",
+      "bytes": 4451,
+      "sha256": "ab6da47d50a0d8d68b7ffca0e644b4317b4b2c840ad361b7273b1d08996054df",
+      "category": "PPO/experimental checkpoint"
+    },
+    {
+      "source": "outputs/paired_yaw_v1/tempo_energy_ppo_v1/tempo_energy_6.pt",
+      "package_path": "final_presentation/checkpoints/outputs/paired_yaw_v1/tempo_energy_ppo_v1/tempo_energy_6.pt",
+      "bytes": 4451,
+      "sha256": "3a34b21ea987bc43df3a8d857a5c516a207263668c4d41c45b360f20070e052a",
+      "category": "PPO/experimental checkpoint"
+    },
+    {
+      "source": "outputs/paired_yaw_v1/tempo_energy_ppo_v1/tempo_energy_7.pt",
+      "package_path": "final_presentation/checkpoints/outputs/paired_yaw_v1/tempo_energy_ppo_v1/tempo_energy_7.pt",
+      "bytes": 4451,
+      "sha256": "42c1be997d28064a3871abda2da4f0e73b41471ed897e9036a81af1fc98e053c",
+      "category": "PPO/experimental checkpoint"
+    },
+    {
+      "source": "outputs/paired_yaw_v1/tempo_energy_ppo_v1/tempo_energy_8.pt",
+      "package_path": "final_presentation/checkpoints/outputs/paired_yaw_v1/tempo_energy_ppo_v1/tempo_energy_8.pt",
+      "bytes": 4451,
+      "sha256": "2e9a84e06ba0a83b704bccacd4dcf68a4e25783cfc51f6b00343084ca7f40b14",
+      "category": "PPO/experimental checkpoint"
+    },
+    {
+      "source": "outputs/paired_yaw_v1/tempo_energy_ppo_v1/tempo_energy_9.pt",
+      "package_path": "final_presentation/checkpoints/outputs/paired_yaw_v1/tempo_energy_ppo_v1/tempo_energy_9.pt",
+      "bytes": 4451,
+      "sha256": "fb149af0adefe0b7b4588d6f699e12b73a4fede8face81402024b4026194145e",
+      "category": "PPO/experimental checkpoint"
+    },
+    {
+      "source": "outputs/pilot/yaw_2.pt",
+      "package_path": "final_presentation/checkpoints/outputs/pilot/yaw_2.pt",
+      "bytes": 3593,
+      "sha256": "5541e6d23a66ad3945734260349c35e8d14f57cd85f7f15ff1668c637ecf6418",
+      "category": "PPO/experimental checkpoint"
+    },
+    {
+      "source": "outputs/sorting_grasps/bc-t-act-comparison-0.3.8/train/bc-t.pt",
+      "package_path": "final_presentation/checkpoints/outputs/sorting_grasps/bc-t-act-comparison-0.3.8/train/bc-t.pt",
+      "bytes": 470375,
+      "sha256": "11f982720dd8dc714fe4f69e0698f5de8c2cc63738f39a2049b619ff88c834d6",
+      "category": "BC-T baseline"
+    },
+    {
+      "source": "outputs/today02/ppo_small/yaw_1.pt",
+      "package_path": "final_presentation/checkpoints/outputs/today02/ppo_small/yaw_1.pt",
+      "bytes": 3593,
+      "sha256": "bf763aabd973824b66b7371b31dd37e5289793c5f552722e741f2823cd553847",
+      "category": "PPO/experimental checkpoint"
+    },
+    {
+      "source": "outputs/today02/ppo_small/yaw_2.pt",
+      "package_path": "final_presentation/checkpoints/outputs/today02/ppo_small/yaw_2.pt",
+      "bytes": 3593,
+      "sha256": "29b4c30b5cd2e292a1dd05faafb036d5e96935735e7f83a86b7360d1cac26a2d",
+      "category": "PPO/experimental checkpoint"
+    },
+    {
+      "source": "outputs/today02/ppo_small/yaw_3.pt",
+      "package_path": "final_presentation/checkpoints/outputs/today02/ppo_small/yaw_3.pt",
+      "bytes": 3593,
+      "sha256": "5b1c7cfb5c016995f9240c52d79fbc97ad42e61cabc0b189f0c782b8c6103934",
+      "category": "PPO/experimental checkpoint"
+    },
+    {
+      "source": "outputs/today02/ppo_small/yaw_4.pt",
+      "package_path": "final_presentation/checkpoints/outputs/today02/ppo_small/yaw_4.pt",
+      "bytes": 3593,
+      "sha256": "1ac2ce8c4946040fede02be9127b0abe1a79f70d16de1d1e271bec9c77a414c4",
+      "category": "PPO/experimental checkpoint"
+    },
+    {
+      "source": "outputs/today02/ppo_small/yaw_5.pt",
+      "package_path": "final_presentation/checkpoints/outputs/today02/ppo_small/yaw_5.pt",
+      "bytes": 3593,
+      "sha256": "37a1b1b81d10e47def1364aba0cb08ffd21408560b27f13c4784a27e58ba1a54",
+      "category": "PPO/experimental checkpoint"
+    },
+    {
+      "source": "outputs/today02/ppo_small/yaw_6.pt",
+      "package_path": "final_presentation/checkpoints/outputs/today02/ppo_small/yaw_6.pt",
+      "bytes": 3593,
+      "sha256": "39af7bd58ab25a88da3eda0ec16930bed0c1cbecffa0b3887eacc02f8c090543",
+      "category": "PPO/experimental checkpoint"
+    }
+  ]
+}
