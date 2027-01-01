@@ -1,0 +1,209 @@
+{
+  "checkpoint_sha256": "11f982720dd8dc714fe4f69e0698f5de8c2cc63738f39a2049b619ff88c834d6",
+  "rows": [
+    {
+      "seed": 214,
+      "repeat": 0,
+      "mode": "baseline",
+      "success": true,
+      "slot_order_ok": true,
+      "steps": 3718,
+      "placed": 9,
+      "attempts": 9,
+      "gate_rejects": 0,
+      "sag_values_m": []
+    },
+    {
+      "seed": 214,
+      "repeat": 0,
+      "mode": "hold_gate",
+      "success": true,
+      "slot_order_ok": true,
+      "steps": 3718,
+      "placed": 9,
+      "attempts": 9,
+      "gate_rejects": 0,
+      "sag_values_m": [
+        3.990779320399429e-05,
+        1.8308560053512113e-05,
+        1.389533281326294e-05,
+        0.0004190305868784633,
+        0.0003822421034177098,
+        0.00040723631779353286,
+        0.00026808182398477265,
+        0.00019272416830062866,
+        0.00025547295808792114
+      ]
+    },
+    {
+      "seed": 211,
+      "repeat": 0,
+      "mode": "hold_gate",
+      "success": true,
+      "slot_order_ok": true,
+      "steps": 4162,
+      "placed": 9,
+      "attempts": 10,
+      "gate_rejects": 0,
+      "sag_values_m": [
+        4.001706838607788e-05,
+        3.477931022644043e-05,
+        9.062389532729642e-06,
+        0.0004052792986233983,
+        0.0004297817746798105,
+        0.0004301791389783177,
+        0.00030319392681121826,
+        0.00019381940364837646,
+        0.000230026741822556
+      ]
+    },
+    {
+      "seed": 211,
+      "repeat": 0,
+      "mode": "baseline",
+      "success": true,
+      "slot_order_ok": true,
+      "steps": 4162,
+      "placed": 9,
+      "attempts": 10,
+      "gate_rejects": 0,
+      "sag_values_m": []
+    },
+    {
+      "seed": 212,
+      "repeat": 0,
+      "mode": "baseline",
+      "success": true,
+      "slot_order_ok": true,
+      "steps": 3700,
+      "placed": 9,
+      "attempts": 9,
+      "gate_rejects": 0,
+      "sag_values_m": []
+    },
+    {
+      "seed": 212,
+      "repeat": 0,
+      "mode": "hold_gate",
+      "success": true,
+      "slot_order_ok": true,
+      "steps": 3700,
+      "placed": 9,
+      "attempts": 9,
+      "gate_rejects": 0,
+      "sag_values_m": [
+        2.553313970565796e-05,
+        2.503643433253433e-05,
+        2.614905436833237e-05,
+        0.0003909096121788025,
+        0.0004147340854008946,
+        0.00041344265143075654,
+        0.0002314349015553746,
+        0.0002529521783192906,
+        0.00024946779012680054
+      ]
+    },
+    {
+      "seed": 213,
+      "repeat": 0,
+      "mode": "hold_gate",
+      "success": true,
+      "slot_order_ok": true,
+      "steps": 3784,
+      "placed": 9,
+      "attempts": 9,
+      "gate_rejects": 0,
+      "sag_values_m": [
+        3.399948279061982e-05,
+        2.371023098626801e-05,
+        2.8808911641434176e-05,
+        0.00042443474133808945,
+        0.00038976967334747314,
+        0.00039795786142349243,
+        0.00021494676669438217,
+        0.0001912439862887111,
+        0.00022815416256585785
+      ]
+    },
+    {
+      "seed": 213,
+      "repeat": 0,
+      "mode": "baseline",
+      "success": true,
+      "slot_order_ok": true,
+      "steps": 3784,
+      "placed": 9,
+      "attempts": 9,
+      "gate_rejects": 0,
+      "sag_values_m": []
+    },
+    {
+      "seed": 215,
+      "repeat": 0,
+      "mode": "baseline",
+      "success": true,
+      "slot_order_ok": true,
+      "steps": 4107,
+      "placed": 9,
+      "attempts": 10,
+      "gate_rejects": 0,
+      "sag_values_m": []
+    },
+    {
+      "seed": 215,
+      "repeat": 0,
+      "mode": "hold_gate",
+      "success": true,
+      "slot_order_ok": true,
+      "steps": 4107,
+      "placed": 9,
+      "attempts": 10,
+      "gate_rejects": 0,
+      "sag_values_m": [
+        9.253621101379395e-06,
+        2.4763246377304537e-05,
+        1.4198323090880427e-05,
+        0.00039309511582057144,
+        0.0004113415877024379,
+        0.00047143300374348496,
+        0.00021786987781524658,
+        0.0002023254831631932,
+        0.00022895634174346924
+      ]
+    },
+    {
+      "seed": 221,
+      "repeat": 0,
+      "mode": "hold_gate",
+      "success": true,
+      "slot_order_ok": true,
+      "steps": 3919,
+      "placed": 9,
+      "attempts": 9,
+      "gate_rejects": 0,
+      "sag_values_m": [
+        1.6426046689346774e-05,
+        2.751996119818023e-05,
+        2.5053819020598445e-05,
+        0.00042529155810674957,
+        0.0005743851264317784,
+        0.00040389349063237046,
+        0.0016599794228871617,
+        0.0002198343475659642,
+        0.0002533768614133153
+      ]
+    },
+    {
+      "seed": 221,
+      "repeat": 0,
+      "mode": "baseline",
+      "success": true,
+      "slot_order_ok": true,
+      "steps": 3919,
+      "placed": 9,
+      "attempts": 9,
+      "gate_rejects": 0,
+      "sag_values_m": []
+    }
+  ]
+}
