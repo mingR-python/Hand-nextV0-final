@@ -1,0 +1,19 @@
+# Core dependencies, same as [project] dependencies in pyproject.toml.
+# Extras (LeRobot recording, teleop devices) are installed with pip install -e ".[all]".
+# Torch is pinned to the version used for the submitted video; for CUDA 12.8 use
+#   pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cu128
+torch==2.8.0
+genesis-world==0.4.3
+mink
+quadprog
+pynput
+pyyaml
+cattrs
+gymnasium
+numpy
+# Runtime dependencies of the robomimic BC-T inference path.
+imageio
+matplotlib
+psutil
+tqdm
+tensorboard

@@ -1,0 +1,4 @@
+# Install into il_probe with --no-deps; their runtime dependencies are in requirements.txt.
+robomimic==0.3.0
+torchvision==0.23.0
+termcolor==2.5.0

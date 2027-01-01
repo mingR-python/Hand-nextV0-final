@@ -1,0 +1,16 @@
+# outputs and caches
+outputs/**
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.tmp.mp4
+
+# large model meshes and textures are upstream assets; keep code only
+dexsuite/models/**
+assets/fonts/*.ttf
+
+# credentials
+.env
+.env.*
+*.pem
+*.key
