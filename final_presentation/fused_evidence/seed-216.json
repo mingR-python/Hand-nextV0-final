@@ -1,0 +1,10 @@
+{
+  "success": false,
+  "steps": 0,
+  "reason": "开局采样未能定位全部物体与三个色块",
+  "slot_order_ok": null,
+  "placements": 0,
+  "attempts": 0,
+  "layout_seed": 4208855053,
+  "opened": 8
+}

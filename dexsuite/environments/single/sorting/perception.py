@@ -172,10 +172,7 @@ def _shape_and_position(rows, cols, depth, intrinsics_inv, world_from_camera, ne
     else:  # 顶面平整且轮廓近似圆 → 直立圆柱体
         shape_id = 2  # 圆柱体
 
-    if shape_id == 2 and lying:  # 侧躺圆柱：顶面到中心的竖直距离为半径
-        half_height = SHAPES[shape_id].size[0]  # 圆柱半径
-    else:  # 其余情况按标称半高
-        half_height = SHAPES[shape_id].height / 2  # 标称半高
+    half_height = SHAPES[shape_id].height / 2  # 统一按标称半高估计，避免侧躺判定改变中心高度
     position = (float(xy[0]), float(xy[1]), float(top - half_height))  # 物体中心（表面高减去半高）
     return shape_id, position  # 返回形状编号与中心
 

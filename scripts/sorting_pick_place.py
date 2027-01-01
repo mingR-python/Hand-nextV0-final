@@ -3,6 +3,7 @@
 from __future__ import annotations  # 启用延迟注解求值
 
 import argparse  # 命令行参数解析
+import json  # JSON 读取固定布局映射
 import math  # 数学函数
 import subprocess  # 子进程（用于调用 ffmpeg）
 from collections import Counter  # 计数器
@@ -30,7 +31,7 @@ from scripts.sorting_demo import _draw_detection  # 导入检测框绘制函数
 CHECKPOINT = Path("outputs/sorting_grasps/bc-t-act-comparison-0.3.8/train/bc-t.pt")  # 默认 BC-T 检查点路径
 CARRY_WRIST_Z = 0.30  # 搬运时手腕最低高度（米）
 SCAN_OFFSETS_XY = ((0.0, 0.0), (-0.10, 0.0), (0.10, 0.0), (0.0, -0.10), (0.0, 0.10))  # 多观察位相对归位点的水平偏移（米）
-RELEASE_CLEARANCE_M = 0.001  # 释放时的额外离桌间隙（米）
+RELEASE_CLEARANCE_M = 0.002  # 释放时的额外离桌间隙（米），与 Hand-nextV0 一致
 MAX_ATTEMPTS_PER_OBJECT = 8  # 单个物体最大尝试次数
 IK_JUMP_TOL = 0.20  # 实时 IK 解相对预解的最大允许偏差（弧度）
 MAX_OPENING_LAYOUTS = 128  # 开局布局最大重采样次数
@@ -432,7 +433,7 @@ class Sorter:  # 单回合分类执行器
         previous = None  # 上一条原始指令
         for command in commands:  # 遍历原始指令
             if command.stage == "抬升" and previous is not None and previous.stage == "抬升":  # 抬升段内部
-                for frac in (1.0 / 3.0, 2.0 / 3.0):  # 抬升段再细分：插入 1/3 与 2/3 两点
+                for frac in (0.5,):  # 抬升段插一个中点（与 Hand-nextV0 一致，避免额外步数）
                     refined.append(Command(  # 插入中间指令
                         command.stage,  # 阶段名
                         previous.wrist.lerp(command.wrist, frac),  # 腕部插值点
@@ -461,7 +462,7 @@ class Sorter:  # 单回合分类执行器
             *segment("下降至落点", above_dest, release, fingers, 32),  # 下降段
             *segment("松手放置", release, release, fingers, 12, final_fingers=half),  # 半开松手段
             *segment("完全松手", release, release, half, 14, final_fingers=opened),  # 全开松手段
-            *segment("放置静置", release, release, opened, 30),  # 静置段（加长以稳定落位）
+            *segment("放置静置", release, release, opened, 20),  # 静置段（与 Hand-nextV0 一致，避免每件多 10 步）
             *segment("抬手撤离", release, above_dest, opened, 28),  # 撤离段
             *segment("返回观察位", above_dest, self.home, opened, 48),  # 返回观察位段
         ]  # 返回完整放置指令序列
@@ -935,6 +936,7 @@ def run(args):  # 多场景运行入口
                        recovery_identity=args.recovery_identity, recovery_appearance=args.recovery_appearance,  # 记录恢复选项
                        yaw_sha256=bct.file_hash(args.yaw_checkpoint) if select_yaw and args.yaw_policy == "ppo" else None,  # PPO 权重哈希
                        yaw_device=args.yaw_device if select_yaw and args.yaw_policy == "ppo" else None)  # PPO 推理设备
+        layout_map = json.loads(args.layout_seeds.read_text(encoding="utf-8")) if args.layout_seeds else {}  # 固定布局映射
         for seed in args.seeds:  # 遍历场景种子
             print(f"开始场景 {seed}", flush=True)  # 打印开始
             overview = args.output / f"seed-{seed}-opening.png"  # 开局图路径
@@ -948,7 +950,7 @@ def run(args):  # 多场景运行入口
                     camera, video_path, args.font,  # 主相机与字体
                     wrist_camera=wrist_camera, wrist_pose_fn=wrist_pose_fn,  # 机器人视角
                 ) as capture:
-                    sorter = Sorter(env, predictions, seed, capture,  # 创建分类器
+                    sorter = Sorter(env, predictions, seed, capture, layout_seed=layout_map.get(str(seed)),  # 创建分类器
                                     yaw_selector=select_yaw, recovery=args.recovery,  # 高层偏航与恢复开关
                                     recovery_identity=args.recovery_identity,  # 身份恢复
                                     recovery_appearance=args.recovery_appearance,  # 外观恢复
@@ -962,7 +964,7 @@ def run(args):  # 多场景运行入口
                 result["video"] = {"file": video_path.name, "resolution": [WIDTH, HEIGHT],  # 记录视频信息
                                    "frames": capture.frames, "fps": FPS}  # 记录视频信息
             else:  # 非录像模式
-                result = Sorter(env, predictions, seed, yaw_selector=select_yaw,  # 创建分类器
+                result = Sorter(env, predictions, seed, layout_seed=layout_map.get(str(seed)), yaw_selector=select_yaw,  # 创建分类器
                                 recovery=args.recovery, recovery_identity=args.recovery_identity,  # 恢复开关
                                 recovery_appearance=args.recovery_appearance,  # 外观恢复
                                 fixed_yaw=args.fixed_yaw).run(overview=overview)  # 直接运行
@@ -987,6 +989,7 @@ def main():  # 脚本主入口
     parser.add_argument("--recovery", action="store_true")  # 启用失败恢复/丢失处理
     parser.add_argument("--recovery-identity", action="store_true")  # 按仿真位置恢复已知形状（实验）
     parser.add_argument("--recovery-appearance", action="store_true")  # 按色相/亮度指纹纯视觉恢复
+    parser.add_argument("--layout-seeds", type=Path, help="JSON map seed->layout_seed for paired runs")  # 固定布局（配对实验）
     parser.add_argument("--fixed-yaw", type=float, choices=(-35.0, 0.0, 35.0))  # 固定偏航角
     parser.add_argument("--yaw-policy", choices=("bc", "ppo"), default="bc")  # 高层偏航策略
     parser.add_argument("--yaw-checkpoint", type=Path)  # PPO 权重文件
