@@ -213,7 +213,7 @@ def perceive_shape_shade(  # 形状 + 颜色深浅的感知入口
     objects = []  # 物体检测结果
     for label in range(1, count):  # 遍历连通域（跳过背景）
         x, y, w, h, area = stats[label]  # 外接框与面积
-        if area < 60 or area > 1500 or min(w, h) < 6:  # 面积/宽高过滤
+        if area < 50 or area > 1500 or min(w, h) < 4:  # 面积/宽高过滤：窄条多为遮挡后露出的物体，不能直接丢
             continue  # 跳过噪点与大块
         if not (0 < x and 0 < y and x + w < width and y + h < height):  # 触边则不定位
             continue  # 跳过
